@@ -25,7 +25,7 @@ try {
   await page.waitForFunction(() => window.__game && window.__game.state().frame > 2, null, { timeout: 120000 });
   const shots = [
     ['01-abend-altstadt', 'abend', -10, 75, -2.8],
-    ['02-minecraft-tag', 'tag', 222, 6, Math.PI - 0.05],
+    ['02-minecraft-tag', 'tag', 204, 10, Math.PI],
     ['03-nacht-dom', 'nacht', -10, 75, -2.8],
   ];
   for (const [name, atmo, x, z, yaw] of shots) {
@@ -35,6 +35,9 @@ try {
       g.setAtmo(atmo);
       g.teleport(x, z, yaw);
       g.step(90);
+      // Kurzlebige Hinweise (Toasts) nicht mit aufs Bild nehmen
+      const t = document.getElementById('toasts');
+      if (t) t.innerHTML = '';
       g.render();
     }, [atmo, x, z, yaw]);
     await page.waitForTimeout(500);

@@ -1,0 +1,42 @@
+name: Echte Häuser (LoD2 + DOP20)
+
+# Lädt das amtliche 3D-Gebäudemodell LoD2 Bayern und das Luftbild DOP20,
+# baut daraus die Häuserdateien game/src/city-blds-*.js und committet sie.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'tools/build-lod2.mjs'
+      - '.github/workflows/city-data.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: city-data
+  cancel-in-progress: false
+
+jobs:
+  lod2:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: LoD2 und Luftbild laden, Häuser bauen
+        run: node tools/build-lod2.mjs
+      - name: Häuserdaten committen
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add game/src/city-blds-a.js game/src/city-blds-b.js game/src/city-blds-c.js \
+            game/src/city-blds-d.js game/src/city-blds-e.js game/src/city-blds-f.js
+          if git diff --cached --quiet; then
+            echo "keine Aenderung"
+          else
+            git commit -m "data: echte LoD2-Haeuser und Dachfarben neu gebaut"
+            git push
+          fi

@@ -6,6 +6,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { VEHICLES, VEHICLE_BY_ID, CLASS_LABEL, STYLE_LABEL, physicsOf, displayKmh } from './vehicles.js';
 import { createWorld, LIMIT, roadCoord } from './world.js';
+import { isOnRoad } from './world-util.js';
 import { buildVehicle, disposeVehicle, radialTexture } from './models.js';
 import { GameAudio } from './audio.js';
 import { createUI } from './ui.js';
@@ -98,13 +99,15 @@ function persist() {
 for (const p of world.pickups) if (save.collected.includes(p.id)) { p.collected = true; p.mesh.visible = false; }
 
 const levelOf = (xp) => 1 + Math.floor(Math.sqrt(Math.max(0, xp) / 150));
+// Rufstufe bringt mehr Guthaben: +12 % je Stufe
+const rewardMult = () => 1 + 0.12 * (levelOf(save.xp) - 1);
 
 // ── Spielerzustand ────────────────────────────────────────────────────
 const SPAWN = { x: roadCoord(9), z: 128, yaw: Math.PI };
 const player = {
   x: SPAWN.x, z: SPAWN.z, yaw: SPAWN.yaw, vx: 0, vz: 0, y: 0, vy: 0,
   steer: 0, lean: 0, pitch: 0, grounded: true, airTime: 0,
-  energy: 100, trauma: 0, slip: 0, vLong: 0, vLat: 0, speed: 0, boosting: false,
+  energy: 100, trauma: 0, slip: 0, vLong: 0, vLat: 0, speed: 0, boosting: false, brakeHold: 0,
 };
 
 let mode = 'title';
@@ -125,6 +128,15 @@ const CAM_MODES = [
   { name: 'Helm', dist: 0, height: 1.66, lookUp: 1.45, lookAhead: 12 },
 ];
 const camState = { x: SPAWN.x, y: 2.4, z: SPAWN.z + 6.5, lx: SPAWN.x, ly: 1.2, lz: SPAWN.z, fov: 62 };
+
+// Kontaktschatten unter dem Fahrzeug (auch ohne Echtzeitschatten)
+const contactShadow = new THREE.Mesh(
+  new THREE.PlaneGeometry(1, 1),
+  new THREE.MeshBasicMaterial({ map: radialTexture(), color: 0x000000, transparent: true, opacity: 0.45, depthWrite: false })
+);
+contactShadow.rotation.x = -Math.PI / 2;
+contactShadow.renderOrder = 1;
+scene.add(contactShadow);
 
 // ── Fahrzeug ausrüsten ────────────────────────────────────────────────
 function equipVehicle(id, silent = false) {
@@ -291,7 +303,8 @@ function startMission(spot) {
 function completeMission() {
   const m = mission.active;
   if (!m) return;
-  save.credits += m.reward;
+  const reward = Math.round(m.reward * rewardMult());
+  save.credits += reward;
   const before = levelOf(save.xp);
   save.xp += m.xp;
   const after = levelOf(save.xp);
@@ -299,7 +312,7 @@ function completeMission() {
   cooldownUntil.set(m.spotId, time + 22);
   spawnBurst(player.x, 1.2, player.z, 0xffd166, 40, 9);
   audio.success();
-  toast(`${m.title} geschafft · +${m.reward} ¢ · +${m.xp} Ruf`, 'gold', 3200);
+  toast(`${m.title} geschafft · +${reward} ¢ · +${m.xp} Ruf`, 'gold', 3200);
   if (after > before) {
     save.credits += 200;
     persist();
@@ -443,6 +456,44 @@ window.addEventListener('keyup', (e) => keys.delete(e.code));
 window.addEventListener('blur', () => keys.clear());
 document.addEventListener('visibilitychange', () => { if (document.hidden) keys.clear(); });
 
+// ── Touch-Steuerung (Handy / APK) ─────────────────────────────────────
+if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) {
+  document.documentElement.classList.add('is-touch');
+}
+function bindTouch() {
+  const root = $('touch');
+  if (!root) return;
+  root.querySelectorAll('[data-key]').forEach((btn) => {
+    const code = btn.dataset.key;
+    const down = (e) => {
+      e.preventDefault();
+      try { btn.setPointerCapture(e.pointerId); } catch { /* egal */ }
+      keys.add(code);
+      btn.classList.add('down');
+    };
+    const up = () => { keys.delete(code); btn.classList.remove('down'); };
+    btn.addEventListener('pointerdown', down);
+    btn.addEventListener('pointerup', up);
+    btn.addEventListener('pointercancel', up);
+    btn.addEventListener('lostpointercapture', up);
+    btn.addEventListener('contextmenu', (e) => e.preventDefault());
+  });
+  root.querySelectorAll('[data-tap]').forEach((btn) => {
+    btn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      if (mode === 'playing') handleKeyPress(btn.dataset.tap);
+      btn.classList.add('down');
+    });
+    const up = () => btn.classList.remove('down');
+    btn.addEventListener('pointerup', up);
+    btn.addEventListener('pointercancel', up);
+    btn.addEventListener('pointerleave', up);
+  });
+  const pr = $('prompt');
+  if (pr) pr.addEventListener('pointerdown', (e) => { e.preventDefault(); if (mode === 'playing') handleKeyPress('KeyE'); });
+}
+bindTouch();
+
 function tryInteract() {
   if (pendingSpot) startMission(pendingSpot);
 }
@@ -478,7 +529,7 @@ function onLand(impact, airTime) {
     }
   }
   if (airTime > 0.45) {
-    const reward = Math.round(40 + airTime * 35);
+    const reward = Math.round((40 + airTime * 35) * rewardMult());
     save.credits += reward; save.xp += 20; persist();
     audio.pickup();
     toast(`Sprung · ${airTime.toFixed(1)} s · +${reward} ¢`, 'gold', 2400);
@@ -516,19 +567,27 @@ function stepPhysics(dt) {
   const top = ph.top * (boosting ? 1.13 : 1);
   const accel = ph.accel * (boosting ? 1.5 : 1);
 
+  const offRoad = !isOnRoad(player.x, player.z);
   if (player.grounded) {
     if (throttleIn) {
       const ratio = Math.max(0, vLong) / top;
       if (vLong < top) {
         const curve = Math.max(0.1, 1 - Math.pow(Math.min(ratio, 1), 1.9));
-        vLong += accel * curve * dt;
+        vLong += accel * curve * (offRoad ? 0.7 : 1) * dt;
       }
     } else {
       vLong -= vLong * 0.45 * dt;
     }
+    // Gras und Gehwege bremsen: Asphalt ist die schnelle Linie
+    if (offRoad && !hand) vLong -= vLong * 0.8 * dt;
+    // Bremsen bis zum Stand, erst nach kurzem Halten geht es rückwärts
     if (brakeIn) {
-      if (vLong > 0.6) vLong -= ph.brake * dt;
-      else vLong -= 5.0 * dt;
+      if (vLong > 0.3) vLong -= ph.brake * dt;
+      else if (vLong > 0) vLong = Math.max(0, vLong - 6.0 * dt);
+      if (vLong <= 0.3) player.brakeHold += dt; else player.brakeHold = 0;
+      if (vLong <= 0 && player.brakeHold > 0.35) vLong -= 5.0 * dt;
+    } else {
+      player.brakeHold = 0;
     }
     if (hand) vLong -= Math.sign(vLong) * Math.min(Math.abs(vLong), 4.5 * dt);
     if (vLong > top) vLong += (top - vLong) * Math.min(1, 2.4 * dt);
@@ -536,7 +595,8 @@ function stepPhysics(dt) {
 
     const speedAbs = Math.abs(vLong);
     const dir = vLong >= 0 ? 1 : -1;
-    const yawRate = player.steer * ph.steer * Math.min(1, speedAbs / 5.5) * (1 - 0.5 * Math.min(1, speedAbs / ph.top)) * dir;
+    const steerRef = Math.min(5.5, ph.top * 0.85);
+    const yawRate = player.steer * ph.steer * Math.min(1, speedAbs / steerRef) * (1 - 0.5 * Math.min(1, speedAbs / ph.top)) * dir;
     player.yaw -= yawRate * dt;
 
     let grip = ph.grip;
@@ -688,12 +748,13 @@ function collectPickup(p) {
   p.collected = true;
   p.mesh.visible = false;
   if (!save.collected.includes(p.id)) save.collected.push(p.id);
-  save.credits += 15; save.xp += 5;
+  const gain = Math.round(15 * rewardMult());
+  save.credits += gain; save.xp += 5;
   persist();
   player.energy = Math.min(100, player.energy + 35);
   audio.pickup();
   spawnBurst(p.x, 1.2, p.z, 0xf2b24a, 22, 7);
-  toast('Energiezelle · +15 ¢ · Boost aufgeladen', 'good', 1500);
+  toast(`Energiezelle · +${gain} ¢ · Boost aufgeladen`, 'good', 1500);
   updateStats();
 }
 
@@ -708,6 +769,12 @@ function updateModel(dt) {
   const spin = (player.vLong / ph.wheelR) * dt;
   for (const w of model.wheels) w.rotation.x += spin;
   if (model.frontSteer) model.frontSteer.rotation.y = -player.steer * model.steerFactor;
+  // Kontaktschatten folgt dem Fahrzeug, in der Luft blendet er aus
+  const sc = current.type === 'moto' ? [3.4, 4.4] : [1.5, 2.4];
+  contactShadow.scale.set(sc[0], sc[1], 1);
+  contactShadow.position.set(player.x, 0.06, player.z);
+  contactShadow.rotation.set(-Math.PI / 2, 0, player.yaw);
+  contactShadow.visible = player.y < 0.8;
 }
 
 // ── Kamera ────────────────────────────────────────────────────────────
@@ -856,8 +923,23 @@ function drawMinimap() {
 
 function updateStats() {
   $('credits').textContent = `${Math.round(save.credits).toLocaleString('de-DE')} ¢`;
-  $('level').textContent = `Stufe ${levelOf(save.xp)}`;
+  $('level').textContent = `Stufe ${levelOf(save.xp)} · +${Math.round((rewardMult() - 1) * 100)} %`;
   $('garageCredits').textContent = `${Math.round(save.credits).toLocaleString('de-DE')} ¢`;
+  // Nächstes Ziel: das günstigste Fahrzeug, das noch fehlt
+  const goal = $('nextGoal');
+  if (goal) {
+    const next = VEHICLES.filter((v) => !save.owned.includes(v.id)).sort((a, b) => a.price - b.price)[0];
+    if (!next) {
+      goal.textContent = 'Alle 45 Fahrzeuge gehören dir.';
+      goal.classList.add('ready');
+    } else if (save.credits >= next.price) {
+      goal.textContent = `Jetzt kaufbar: ${next.name} · Garage mit V`;
+      goal.classList.add('ready');
+    } else {
+      goal.textContent = `Nächstes Fahrzeug: ${next.name} · noch ${Math.round(next.price - save.credits).toLocaleString('de-DE')} ¢`;
+      goal.classList.remove('ready');
+    }
+  }
 }
 function toast(msg, kind = '', ms = 2400) {
   const el = document.createElement('div');

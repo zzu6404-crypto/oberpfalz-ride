@@ -1,0 +1,42 @@
+name: Screenshots
+
+on:
+  push:
+    branches: [main]
+    paths: ['game/**', '.github/workflows/screenshots.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install ffmpeg
+        run: |
+          if ! command -v ffmpeg >/dev/null; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          fi
+      - name: Install app and Playwright
+        working-directory: game
+        run: |
+          npm install --no-audit --no-fund
+          npm install --no-save --no-audit --no-fund playwright@1
+          npx playwright install --with-deps chromium
+      - name: Build web app
+        working-directory: game
+        run: npm run build
+      - name: Take screenshots
+        working-directory: game
+        run: node scripts/shots.mjs
+      - name: Commit screenshots
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/*.jpg
+          if git diff --cached --quiet; then echo "keine Aenderung"; else git commit -m "docs: Screenshots aus dem Spiel erzeugen" && git push; fi

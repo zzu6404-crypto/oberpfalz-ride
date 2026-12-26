@@ -3,6 +3,7 @@ name: Android APK
 on:
   push:
     branches: [main]
+    paths: ['game/**', '.github/workflows/android.yml']
   release:
     types: [published]
   workflow_dispatch:
@@ -25,12 +26,12 @@ jobs:
       - name: Build web app
         working-directory: game
         run: |
-          npm ci
+          npm install --no-audit --no-fund
           npm run build
       - name: Add Capacitor Android shell
         working-directory: game
         run: |
-          npm install --no-save @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
+          npm install --no-save --no-audit --no-fund @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
           npx cap add android
           npx cap sync android
       - name: Build debug APK

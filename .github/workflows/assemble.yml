@@ -1,0 +1,37 @@
+name: Stadt 3.0 einsammeln
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/assemble.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  gather:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Quellen holen und pruefen
+        run: |
+          set -e
+          curl -fsSL --retry 4 --retry-delay 5 -o /tmp/ride3.tgz "https://filebin.net/obr3x7k2q9/src3.tgz"
+          echo "d902cc07a497b316e986396eba4b7b4210d2ef193b6cfb9c7d918c18f0151f42  /tmp/ride3.tgz" | sha256sum -c -
+          tar -xzf /tmp/ride3.tgz -C .
+      - name: Echte Haeuser aus LoD2 und DOP20 bauen
+        run: node tools/build-lod2.mjs
+      - name: Aufraeumen und committen
+        run: |
+          set -e
+          rm -f .github/workflows/assemble.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Stadt 3.0: echte LoD2-Haeuser, Dachfarben aus dem Luftbild, Fassaden"
+          git push

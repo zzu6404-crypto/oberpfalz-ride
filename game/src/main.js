@@ -5,8 +5,9 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { VEHICLES, VEHICLE_BY_ID, CLASS_LABEL, STYLE_LABEL, physicsOf, displayKmh } from './vehicles.js';
-import { createWorld, LIMIT, roadCoord } from './world.js';
-import { isOnRoad } from './world-util.js';
+import { createWorld, LIMIT, geoAt } from './world.js';
+import { addressAt, formatAddress } from './streets.js';
+import { drawCityMap } from './map-draw.js';
 import { buildVehicle, disposeVehicle, radialTexture } from './models.js';
 import { GameAudio } from './audio.js';
 import { createUI } from './ui.js';
@@ -103,7 +104,11 @@ const levelOf = (xp) => 1 + Math.floor(Math.sqrt(Math.max(0, xp) / 150));
 const rewardMult = () => 1 + 0.12 * (levelOf(save.xp) - 1);
 
 // ── Spielerzustand ────────────────────────────────────────────────────
-const SPAWN = { x: roadCoord(9), z: 128, yaw: Math.PI };
+// Start: Schützenstraße 8 in Neumarkt i.d.OPf. (Hausnummer aus OpenStreetMap, Fahrbahn direkt davor)
+// Blick nach Norden zur Altstadt, entlang der Schützenstraße.
+const SPAWN_ROAD = world.nearestRoadPoint(0, 0);
+const SPAWN_DIR = SPAWN_ROAD.dz > 0 ? [-SPAWN_ROAD.dx, -SPAWN_ROAD.dz] : [SPAWN_ROAD.dx, SPAWN_ROAD.dz];
+const SPAWN = { x: SPAWN_ROAD.x, z: SPAWN_ROAD.z, yaw: Math.atan2(SPAWN_DIR[0], SPAWN_DIR[1]) };
 const player = {
   x: SPAWN.x, z: SPAWN.z, yaw: SPAWN.yaw, vx: 0, vz: 0, y: 0, vy: 0,
   steer: 0, lean: 0, pitch: 0, grounded: true, airTime: 0,
@@ -119,6 +124,7 @@ let crashCooldown = 0;
 let time = 0;
 let frameCount = 0;
 let lastDistrict = '';
+let lastAddress = '';
 let boostWasActive = false;
 const cooldownUntil = new Map();
 
@@ -405,7 +411,8 @@ let pendingSpot = null;
 const keys = new Set();
 function handleKeyPress(code) {
   if (code === 'Escape') {
-    if (!garageEl.classList.contains('hidden')) ui.closeGarage();
+    if (mapOpen) closeMap();
+    else if (!garageEl.classList.contains('hidden')) ui.closeGarage();
     else if (!helpEl.classList.contains('hidden')) ui.closeHelp();
     else if (!pauseEl.classList.contains('hidden')) ui.resumeGame();
     else if (mode === 'playing') ui.openPause();
@@ -413,6 +420,10 @@ function handleKeyPress(code) {
   }
   if (mode === 'title') {
     if (code === 'Enter' || code === 'Space') ui.startGame();
+    return;
+  }
+  if (mapOpen) {
+    if (code === 'KeyK' || code === 'Tab') closeMap();
     return;
   }
   if (!helpEl.classList.contains('hidden')) return;
@@ -431,6 +442,8 @@ function handleKeyPress(code) {
   else if (code === 'KeyC') {
     camMode = (camMode + 1) % CAM_MODES.length;
     toast(`Kamera: ${CAM_MODES[camMode].name}`, '', 1200);
+  } else if (code === 'KeyK' || code === 'Tab') {
+    openMap();
   } else if (code === 'KeyN') {
     atmoIndex = (atmoIndex + 1) % ATMO_MODES.length;
     world.setAtmosphere(ATMO_MODES[atmoIndex], atmoRefs);
@@ -447,7 +460,7 @@ function handleKeyPress(code) {
 }
 window.addEventListener('keydown', (e) => {
   const code = e.code;
-  if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(code)) e.preventDefault();
+  if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Tab'].includes(code)) e.preventDefault();
   if (e.repeat) return;
   keys.add(code);
   handleKeyPress(code);
@@ -498,10 +511,8 @@ function tryInteract() {
   if (pendingSpot) startMission(pendingSpot);
 }
 function resetToRoad() {
-  const nx = Math.round(player.x / 90) * 90;
-  const nz = Math.round(player.z / 90) * 90;
-  const dx = Math.abs(player.x - nx), dz = Math.abs(player.z - nz);
-  if (dx < dz) player.x = nx; else player.z = nz;
+  const p = world.nearestRoadPoint(player.x, player.z);
+  player.x = p.x; player.z = p.z;
   player.vx = player.vz = 0; player.y = 0; player.vy = 0; player.grounded = true;
   player.energy = Math.max(player.energy, 35);
   toast('Zurück auf die Straße', '', 1200);
@@ -567,7 +578,7 @@ function stepPhysics(dt) {
   const top = ph.top * (boosting ? 1.13 : 1);
   const accel = ph.accel * (boosting ? 1.5 : 1);
 
-  const offRoad = !isOnRoad(player.x, player.z);
+  const offRoad = !world.isOnRoad(player.x, player.z);
   if (player.grounded) {
     if (throttleIn) {
       const ratio = Math.max(0, vLong) / top;
@@ -629,34 +640,13 @@ function stepPhysics(dt) {
   if (nz < LIMIT.zMin) { nz = LIMIT.zMin; if (player.vz < 0) player.vz *= -0.2; onCrash(8); }
   if (nz > LIMIT.zMax) { nz = LIMIT.zMax; if (player.vz > 0) player.vz *= -0.2; onCrash(8); }
 
-  // Kollision mit Gebäuden & Containern
-  const boxes = world.getColliders(nx, nz).concat(world.getBoxColliders(nx, nz, r));
-  for (const c of boxes) {
-    const px = Math.max(c.minX, Math.min(nx, c.maxX));
-    const pz = Math.max(c.minZ, Math.min(nz, c.maxZ));
-    let dx = nx - px, dz = nz - pz;
-    let d2 = dx * dx + dz * dz;
-    if (d2 >= r * r) continue;
-    let d = Math.sqrt(d2);
-    if (d < 1e-4) {
-      const dl = nx - c.minX, dr2 = c.maxX - nx, dn = nz - c.minZ, df = c.maxZ - nz;
-      const m = Math.min(dl, dr2, dn, df);
-      if (m === dl) { nx = c.minX - r; dx = -1; dz = 0; }
-      else if (m === dr2) { nx = c.maxX + r; dx = 1; dz = 0; }
-      else if (m === dn) { nz = c.minZ - r; dx = 0; dz = -1; }
-      else { nz = c.maxZ + r; dx = 0; dz = 1; }
-      d = 1;
-    } else {
-      nx = px + (dx / d) * r; nz = pz + (dz / d) * r;
-    }
-    const nxn = dx / d, nzn = dz / d;
-    const vn = player.vx * nxn + player.vz * nzn;
-    if (vn < 0) {
-      const impact = -vn;
-      player.vx -= nxn * vn * 1.2;
-      player.vz -= nzn * vn * 1.2;
-      if (impact > 3.2) onCrash(impact);
-    }
+  // Kollision mit Häusern: echte Grundrisse aus OpenStreetMap (Kreis gegen Vieleck)
+  {
+    const vel = { vx: player.vx, vz: player.vz, impact: 0 };
+    const res = world.resolveCollision(nx, nz, r, vel);
+    nx = res.x; nz = res.z;
+    player.vx = vel.vx; player.vz = vel.vz;
+    if (vel.impact > 3.2) onCrash(vel.impact);
   }
 
   // Kollision mit Verkehr
@@ -781,11 +771,11 @@ function updateModel(dt) {
 function updateCamera(dt, realDt) {
   const fx = Math.sin(player.yaw), fz = Math.cos(player.yaw);
   if (mode === 'title') {
-    const a = time * 0.16 + 0.7;
-    const rad = 7.4;
-    camera.position.set(player.x + Math.sin(a) * rad, 2.5 + Math.sin(time * 0.3) * 0.3, player.z + Math.cos(a) * rad);
-    camera.lookAt(player.x, 1.05, player.z);
-    if (Math.abs(camera.fov - 46) > 0.1) { camera.fov = 46; camera.updateProjectionMatrix(); }
+    // Blick die Schützenstraße entlang: hinten erhöht, leicht seitlich versetzt
+    const side = Math.sin(time * 0.22) * 1.3;
+    camera.position.set(player.x - fx * 8.5 + fz * side, 2.9 + Math.sin(time * 0.3) * 0.2, player.z - fz * 8.5 - fx * side);
+    camera.lookAt(player.x + fx * 18, 1.35, player.z + fz * 18);
+    if (Math.abs(camera.fov - 52) > 0.1) { camera.fov = 52; camera.updateProjectionMatrix(); }
     return;
   }
   const ph = physicsOf(current);
@@ -858,67 +848,141 @@ function updateEffects(dt) {
 // ── HUD ───────────────────────────────────────────────────────────────
 const mm = $('minimap');
 const mg = mm.getContext('2d');
-const MM_RANGE = 165;
+const MM_RANGE = 150;
+// ── Minimap: echte Straßen und Häuser rund um den Spieler ─────────────
+const MM_AREA_COL = { park: '#2c4427', forest: '#263c22', green: '#2f4629', sport: '#36492f', cemetery: '#333d30', field: '#333d2b', parking: '#272b30' };
+const MM_SPOT_COL = { courier: '#e0a23a', race: '#8fb8ff', speed: '#e07a63' };
 function drawMinimap() {
   const W = mm.width, H = mm.height;
   const s = W / (MM_RANGE * 2);
-  mg.fillStyle = '#15171a';
-  mg.fillRect(0, 0, W, H);
   const TX = (x) => W / 2 + (x - player.x) * s;
   const TZ = (z) => H / 2 + (z - player.z) * s;
-  // Straßen
-  mg.lineCap = 'butt';
-  for (const rc of world.roadCenters) {
-    const x = TX(rc);
-    if (x > -30 && x < W + 30) {
-      mg.strokeStyle = '#3d4249'; mg.lineWidth = 18 * s;
-      mg.beginPath(); mg.moveTo(x, -12); mg.lineTo(x, H + 12); mg.stroke();
-    }
-    const y = TZ(rc);
-    if (y > -30 && y < H + 30) {
-      mg.strokeStyle = '#3d4249'; mg.lineWidth = 18 * s;
-      mg.beginPath(); mg.moveTo(-12, y); mg.lineTo(W + 12, y); mg.stroke();
-    }
+  const near = (x, z, m = 40) => Math.abs(x - player.x) < MM_RANGE + m && Math.abs(z - player.z) < MM_RANGE + m;
+  const pathPoly = (p) => {
+    mg.beginPath();
+    for (let i = 0; i < p.length; i++) { const x = TX(p[i][0]), y = TZ(p[i][1]); if (i) mg.lineTo(x, y); else mg.moveTo(x, y); }
+    mg.closePath();
+  };
+  // Grund
+  mg.fillStyle = '#1b1f1c';
+  mg.fillRect(0, 0, W, H);
+  mg.lineCap = 'round';
+  mg.lineJoin = 'round';
+  // Parks und Grünflächen
+  for (const a of world.areas) {
+    if (!near(a.cx, a.cz, 95)) continue;
+    mg.fillStyle = MM_AREA_COL[a.k] || '#2c4427';
+    pathPoly(a.p); mg.fill();
   }
-  // Energiezellen
-  mg.fillStyle = '#e0a23a';
-  for (const p of world.pickups) {
-    if (p.collected) continue;
-    const x = TX(p.x), y = TZ(p.z);
-    if (x < 0 || x > W || y < 0 || y > H) continue;
-    mg.beginPath(); mg.arc(x, y, 3.2, 0, Math.PI * 2); mg.fill();
+  // Wasserlinien (Kanal, Bäche)
+  mg.strokeStyle = '#213c57';
+  for (const w of world.waters) {
+    mg.lineWidth = Math.max(2, (w.k === 'canal' ? 11 : w.k === 'river' ? 16 : 4) * s);
+    mg.beginPath();
+    for (let i = 0; i < w.p.length; i++) { const x = TX(w.p[i][0]), y = TZ(w.p[i][1]); if (i) mg.lineTo(x, y); else mg.moveTo(x, y); }
+    mg.stroke();
+  }
+  // Häuser
+  mg.fillStyle = '#2c3138';
+  for (const b of world.blds) {
+    if (!near(b.cx, b.cz, 48)) continue;
+    pathPoly(b.p); mg.fill();
+  }
+  // Straßen: erst dunkler Rand, dann Belag
+  const RC = { 1: '#8b949f', 2: '#737b86', 3: '#6a655a', 4: '#4c535b' };
+  for (const pass of [0, 1]) {
+    for (const rd of world.roads) {
+      if (pass === 0) {
+        if (rd.c > 2) continue;
+        mg.strokeStyle = '#15191d';
+        mg.lineWidth = (rd.w + 2.4) * s;
+      } else {
+        mg.strokeStyle = RC[rd.c] || '#737b86';
+        mg.lineWidth = rd.w * s;
+      }
+      mg.beginPath();
+      let started = false;
+      for (const [x0, z0] of rd.p) {
+        if (!near(x0, z0, 70)) { started = false; continue; }
+        const x = TX(x0), y = TZ(z0);
+        if (!started) { mg.moveTo(x, y); started = true; } else mg.lineTo(x, y);
+      }
+      mg.stroke();
+    }
   }
   // Auftragsorte
   for (const sp of world.missionSpots) {
     const x = TX(sp.x), y = TZ(sp.z);
-    if (x < -8 || x > W + 8 || y < -8 || y > H + 8) continue;
+    if (x < -16 || x > W + 16 || y < -16 || y > H + 16) continue;
     const ready = time >= (cooldownUntil.get(sp.id) || 0);
-    mg.strokeStyle = ready ? '#e0a23a' : '#5a5f66';
-    mg.lineWidth = 3;
-    mg.beginPath(); mg.arc(x, y, 8, 0, Math.PI * 2); mg.stroke();
+    mg.strokeStyle = ready ? (MM_SPOT_COL[sp.type] || '#e0a23a') : '#5a5f66';
+    mg.lineWidth = 4;
+    mg.beginPath(); mg.arc(x, y, 11, 0, Math.PI * 2); mg.stroke();
+    if (ready) { mg.fillStyle = mg.strokeStyle; mg.beginPath(); mg.arc(x, y, 3.4, 0, Math.PI * 2); mg.fill(); }
   }
-  // Aktives Ziel (am Rand festgehalten)
+  // Energiezellen
+  mg.fillStyle = '#f2c97a';
+  for (const p of world.pickups) {
+    if (p.collected) continue;
+    const x = TX(p.x), y = TZ(p.z);
+    if (x < 6 || x > W - 6 || y < 6 || y > H - 6) continue;
+    mg.beginPath(); mg.arc(x, y, 4.2, 0, Math.PI * 2); mg.fill();
+  }
+  // Aktives Ziel: Linie und Ring am Rand festgehalten
   const m = mission.active;
   if (m && m.x != null) {
-    let x = TX(m.x), y = TZ(m.z);
-    const cx = Math.max(14, Math.min(W - 14, x));
-    const cy = Math.max(14, Math.min(H - 14, y));
-    mg.strokeStyle = m.kind === 'race' ? '#9fc3ff' : '#f2c97a';
-    mg.lineWidth = 4;
-    mg.beginPath(); mg.arc(cx, cy, 11, 0, Math.PI * 2); mg.stroke();
+    const x = TX(m.x), y = TZ(m.z);
+    const cx = Math.max(18, Math.min(W - 18, x));
+    const cy = Math.max(18, Math.min(H - 18, y));
+    mg.strokeStyle = m.kind === 'race' ? '#8fb8ff' : '#f2c97a';
+    mg.lineWidth = 2;
+    mg.setLineDash([5, 6]);
+    mg.beginPath(); mg.moveTo(W / 2, H / 2); mg.lineTo(cx, cy); mg.stroke();
+    mg.setLineDash([]);
+    mg.lineWidth = 4.5;
+    mg.beginPath(); mg.arc(cx, cy, 13, 0, Math.PI * 2); mg.stroke();
     mg.fillStyle = mg.strokeStyle;
-    mg.beginPath(); mg.arc(cx, cy, 4, 0, Math.PI * 2); mg.fill();
-    void x; void y;
+    mg.beginPath(); mg.arc(cx, cy, 4.5, 0, Math.PI * 2); mg.fill();
   }
   // Spielerpfeil
   mg.save();
   mg.translate(W / 2, H / 2);
   mg.rotate(Math.PI - player.yaw);
+  mg.fillStyle = 'rgba(17,18,20,0.6)';
+  mg.beginPath(); mg.arc(0, 0, 21, 0, Math.PI * 2); mg.fill();
+  mg.strokeStyle = 'rgba(255,255,255,0.4)';
+  mg.lineWidth = 2;
+  mg.stroke();
   mg.fillStyle = '#ffffff';
   mg.beginPath();
-  mg.moveTo(0, -15); mg.lineTo(10, 11); mg.lineTo(0, 5); mg.lineTo(-10, 11);
+  mg.moveTo(0, -15); mg.lineTo(9, 11); mg.lineTo(0, 5); mg.lineTo(-9, 11);
   mg.closePath(); mg.fill();
   mg.restore();
+}
+
+// ── Stadtkarte (Taste K) ─────────────────────────────────────────────
+const mapCanvas = $('mapCanvas');
+const mapg = mapCanvas ? mapCanvas.getContext('2d') : null;
+let mapOpen = false;
+function openMap() {
+  if (mode !== 'playing' || !mapg) return;
+  keys.clear();
+  mode = 'map';
+  mapOpen = true;
+  drawFullMap();
+  mapEl.classList.remove('hidden');
+  audio.click();
+}
+function closeMap() {
+  if (!mapOpen) return;
+  mapOpen = false;
+  mapEl.classList.add('hidden');
+  mode = 'playing';
+  keys.clear();
+}
+function drawFullMap() {
+  if (!mapg) return;
+  drawCityMap(mapg, mapCanvas.width, mapCanvas.height, world, player, SPAWN);
 }
 
 function updateStats() {
@@ -964,11 +1028,18 @@ function updateHud(realDt) {
     lastDistrict = d;
     $('district').textContent = d;
   }
+  // Adresse: Straße und Hausnummer aus dem Neumarkt-Stadtplan (OpenStreetMap)
+  const ad = addressAt(player.x, player.z);
+  const adText = formatAddress(ad);
+  if (adText !== lastAddress) {
+    lastAddress = adText;
+    $('address').textContent = adText;
+    $('mmStreet').textContent = ad.name;
+  }
   const coordsEl = $('coords');
   if (coordsEl) {
-    const lat = 49.3 - (player.z / 632) * 0.075;
-    const lon = 12.1 + (player.x / 632) * 0.11;
-    coordsEl.textContent = `${lat.toFixed(3)}° N · ${lon.toFixed(3)}° O`;
+    const g = geoAt(player.x, player.z);
+    coordsEl.textContent = `${g.lat.toFixed(5)}° N · ${g.lon.toFixed(5)}° O`;
   }
   // Prompt
   const promptEl = $('prompt');
@@ -988,7 +1059,7 @@ function updateHud(realDt) {
 }
 
 // ── Oberfläche: Garage, Pause, Hilfe, Einstellungen ──────────────────
-const titleEl = $('title'), hudEl = $('hud'), garageEl = $('garage'), pauseEl = $('pause'), helpEl = $('help');
+const titleEl = $('title'), hudEl = $('hud'), garageEl = $('garage'), pauseEl = $('pause'), helpEl = $('help'), mapEl = $('map');
 const ui = createUI({
   audio, player, world, keys, camera, renderer, composer, scene, sun, bloom, params, SAVE_KEY, DEFAULT_SAVE,
   titleEl, hudEl, garageEl, pauseEl, helpEl, equipVehicle, updateStats, toast,
@@ -996,6 +1067,8 @@ const ui = createUI({
   getMode: () => mode, setMode: (m) => { mode = m; },
   clearCooldowns: () => cooldownUntil.clear(),
 });
+$('mapClose')?.addEventListener('click', () => closeMap());
+mapEl?.addEventListener('click', (e) => { if (e.target === mapEl) closeMap(); });
 
 // ── Schleife ──────────────────────────────────────────────────────────
 const timer = new THREE.Timer();
@@ -1007,7 +1080,7 @@ function tick(dt, realDt) {
   time += realDt;
   frameCount++;
   const worldDt = mode === 'playing' ? dt : mode === 'title' ? dt * 0.4 : dt * 0.15;
-  world.update(worldDt, time);
+  world.update(worldDt, time, player.x, player.z);
 
   if (mode === 'playing') {
     if (hitstopT > 0) {
@@ -1049,7 +1122,7 @@ function tick(dt, realDt) {
     beam.material.opacity = 0.22 + Math.sin(time * 3.5) * 0.08;
   }
 
-  if (mode !== 'garage' && mode !== 'help' && mode !== 'title') updateCamera(dt, realDt);
+  if (mode !== 'garage' && mode !== 'help' && mode !== 'map' && mode !== 'title') updateCamera(dt, realDt);
   else if (mode === 'title') updateCamera(dt, realDt);
 
   // Audio
@@ -1092,7 +1165,10 @@ window.__game = {
     level: levelOf(save.xp), vehicle: current.id, vehicleType: current.type, grounded: player.grounded,
     mission: mission.active ? { kind: mission.active.kind, obj: mission.active.obj, x: mission.active.x, z: mission.active.z } : null,
     picks: world.pickups.filter((p) => p.collected).length, pendingSpot: pendingSpot ? pendingSpot.id : null,
-    camMode, atmo: ATMO_MODES[atmoIndex], frame: frameCount,
+    camMode, atmo: ATMO_MODES[atmoIndex], frame: frameCount, mapOpen,
+    address: formatAddress(addressAt(player.x, player.z)),
+    district: world.districtOf(player.x, player.z),
+    chunks: world.streamStats(),
   }),
   press: (code) => { keys.add(code); handleKeyPress(code); },
   release: (code) => keys.delete(code),
@@ -1101,7 +1177,7 @@ window.__game = {
     try { for (let i = 0; i < n; i++) tick(dt, dt); } finally { skipRender = false; }
   },
   render: () => { renderNow(); },
-  start: () => ui.startGame(), equip: equipVehicle, buy: (id) => ui.buyOrSelect(VEHICLE_BY_ID[id]),
+  start: () => ui.startGame(), equip: equipVehicle, buy: (id) => ui.buyOrSelect(VEHICLE_BY_ID[id]), openMap, closeMap,
   startMissionForTest: (spot) => startMission(spot),
   teleport: (x, z, yaw = player.yaw) => { player.x = x; player.z = z; player.yaw = yaw; player.vx = player.vz = 0; },
   setQuality: (q) => ui.setQuality(q),

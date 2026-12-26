@@ -17,6 +17,7 @@
         <div class="hud-tl">
           <div class="brand">Oberpfalz <span>Ride</span></div>
           <div id="district" class="district">Regensburg Altstadt</div>
+          <div id="address" class="address">Schützenstraße 8</div>
           <div id="coords" class="coords">49.300° N · 12.100° O</div>
         </div>
 
@@ -41,6 +42,7 @@
           <div class="minimap-wrap">
             <canvas id="minimap" width="380" height="380"></canvas>
             <div class="minimap-n">N</div>
+            <div id="mmStreet" class="minimap-street">Schützenstraße</div>
           </div>
           <div class="keys-hint">
             <span><kbd>W</kbd><kbd>S</kbd> Gas / Bremse</span>
@@ -83,6 +85,7 @@
             <button class="tbtn tbtn-tiny" data-tap="KeyE">Auftrag</button>
             <button class="tbtn tbtn-tiny" data-tap="KeyV">Garage</button>
             <button class="tbtn tbtn-tiny" data-tap="KeyC">Kamera</button>
+            <button class="tbtn tbtn-tiny" data-tap="KeyK">Karte</button>
           </div>
         </div>
 
@@ -95,7 +98,7 @@
         <div class="title-inner">
           <p class="eyebrow">Oberpfalz · Open World</p>
           <h1>Oberpfalz<br /><span>Ride</span></h1>
-          <p class="lead">Von der Regensburger Altstadt bis zum Donau-Hafen. 45 echte E-Roller und Motorräder, Giebelhäuser, Dom, Naabpark und ein Dorf aus Minecraft-Blöcken. Am besten im Abendlicht.</p>
+          <p class="lead">Von der Schützenstraße 8 mitten in Neumarkt in der Oberpfalz: Altstadt mit Rathaus und Münster St. Johannes, Bahnhofsviertel, echte Nebenstraßen, Höfe und der Ludwig-Donau-Main-Kanal. 45 echte E-Roller und Motorräder. Am besten im Abendlicht.</p>
           <div class="title-actions">
             <button id="btnStart" class="btn btn-primary">Losfahren</button>
             <button id="btnTitleGarage" class="btn">Garage</button>
@@ -103,12 +106,13 @@
           </div>
           <ul class="title-facts">
             <li><b>45</b> Fahrzeuge</li>
-            <li><b>1,4 km</b> Stadt</li>
+            <li><b>1,3 km</b> Neumarkt</li>
+            <li><b>1.700</b> Gebäude</li>
             <li><b>6</b> Auftragsorte</li>
             <li><b>42</b> Energiezellen</li>
             <li><b>6</b> Sprungrampen</li>
           </ul>
-          <p class="title-foot">Tastatur: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> · <kbd>Shift</kbd> Boost · <kbd>Leertaste</kbd> Drift · <kbd>E</kbd> Auftrag · <kbd>V</kbd> Garage · <kbd>N</kbd> Licht</p>
+          <p class="title-foot">Tastatur: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> · <kbd>Shift</kbd> Boost · <kbd>Leertaste</kbd> Drift · <kbd>E</kbd> Auftrag · <kbd>V</kbd> Garage · <kbd>K</kbd> Karte · <kbd>N</kbd> Licht</p>
         </div>
       </section>
 
@@ -184,6 +188,7 @@
                 <tr><td><kbd>E</kbd></td><td>Auftrag starten</td></tr>
                 <tr><td><kbd>V</kbd></td><td>Garage öffnen</td></tr>
                 <tr><td><kbd>C</kbd></td><td>Kamera wechseln</td></tr>
+                <tr><td><kbd>K</kbd></td><td>Stadtkarte öffnen</td></tr>
                 <tr><td><kbd>N</kbd></td><td>Licht: Abend, Mittag, Nacht</td></tr>
                 <tr><td><kbd>H</kbd></td><td>Hupe</td></tr>
                 <tr><td><kbd>R</kbd></td><td>Zurücksetzen auf die Straße</td></tr>
@@ -192,14 +197,41 @@
               </tbody>
             </table>
             <ul class="tips">
+              <li><b>Stadtkarte:</b> <kbd>K</kbd> öffnet Neumarkt mit allen Straßennamen, Vierteln, Aufträgen und Energiezellen. Du startest in der Schützenstraße 8.</li>
               <li><b>Aufträge:</b> Fahre zu einem der markierten Kreise auf den Kreuzungen und drücke <kbd>E</kbd>. Kurierfahrten, Zeitrennen und Tempoblitz bringen Guthaben und Ruf.</li>
               <li><b>Energiezellen:</b> Die amberfarbenen Marker auf den Straßen laden den Boost auf und bringen 15 ¢.</li>
               <li><b>Rampen:</b> Die gelb-schwarzen Rampen werfen dich in die Luft. Die Landung bringt Bonus.</li>
               <li><b>Garage:</b> Mit Guthaben kaufst du neue E-Roller und Motorräder. Jedes fährt sich anders: Roller sind leicht und wendig, Superbikes schnell und stabil, Cruiser träge.</li>
               <li><b>Tipp:</b> <kbd>Leertaste</kbd> in Kurven bringt Roller und Bike zum Driften. Mit <kbd>Shift</kbd> beschleunigst du kurz stark.</li>
               <li><b>Minecraft-Oberpfalz:</b> Im Osten der Altstadt, direkt am Naabpark, steht ein Dorf aus Blöcken mit Kirche, Teich und Schild.</li>
-              <li><b>Handy (APK):</b> Links zwei Pfeile zum Lenken. Rechts Gas, Bremse, Boost und Drift. Unten in der Mitte Auftrag, Garage und Kamera. Der Auftragsknopf oben in der Mitte startet einen Auftrag ebenfalls per Tipp.</li>
+              <li><b>Handy (APK):</b> Links zwei Pfeile zum Lenken. Rechts Gas, Bremse, Boost und Drift. Unten in der Mitte Auftrag, Garage, Kamera und Karte. Der Auftragsknopf oben in der Mitte startet einen Auftrag ebenfalls per Tipp.</li>
             </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── Stadtkarte ── -->
+      <section id="map" class="overlay modal hidden">
+        <div class="modal-box map-box">
+          <header class="modal-head">
+            <div>
+              <h2>Stadtkarte</h2>
+              <p class="modal-sub">Neumarkt i.d.OPf. · Start an der Schützenstraße 8 · <kbd>K</kbd> schließt die Karte</p>
+            </div>
+            <button id="mapClose" class="btn btn-ghost">Schließen</button>
+          </header>
+          <div class="map-wrap"><canvas id="mapCanvas" width="1040" height="1040"></canvas></div>
+          <div class="map-legend">
+            <span><i style="background:#4b525c"></i>Gebäude</span>
+            <span><i style="background:#8b949f"></i>Straße</span>
+            <span><i style="background:#e0a23a"></i>Rathaus</span>
+            <span><i style="background:#a8874f"></i>Kirche &amp; Turm</span>
+            <span><i style="background:#2f4a2a"></i>Park</span>
+            <span><i style="background:#223d57"></i>Wasser</span>
+            <span><i class="ring" style="border-color:#e0a23a"></i>Auftrag</span>
+            <span><i class="dot" style="background:#f2c97a"></i>Energiezelle</span>
+            <span><i class="tri"></i>Du</span>
+            <span class="map-credit">Karte: © OpenStreetMap-Mitwirkende (ODbL)</span>
           </div>
         </div>
       </section>

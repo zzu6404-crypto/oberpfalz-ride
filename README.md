@@ -18,11 +18,11 @@
 
 ## Über das Spiel
 
-Oberpfalz Ride ist ein 3D-Open-World-Spiel für den Browser und für Android. Du fährst mit E-Rollern und Motorrädern durch Neumarkt in der Oberpfalz. Die Stadt kommt aus echten OpenStreetMap-Daten: Schützenstraße 8 als Start, Altstadt mit Rathaus und Münster St. Johannes, Bahnhofsviertel, Bahnhof, Maybach-Museum, Reitstadel, Hofkirche, Ludwig-Donau-Main-Kanal, Nebenstraßen, Kreuzungen und Innenhöfe.
+Oberpfalz Ride ist ein 3D-Open-World-Spiel für den Browser und für Android. Du fährst mit E-Rollern und Motorrädern durch Neumarkt in der Oberpfalz. Der Stadtplan kommt aus OpenStreetMap, die Häuser kommen aus dem amtlichen 3D-Gebäudemodell Bayern (LoD2). Start ist die Schützenstraße 8, Altstadt mit Rathaus und Münster St. Johannes, Bahnhofsviertel, Bahnhof, Maybach-Museum, Reitstadel, Hofkirche, Ludwig-Donau-Main-Kanal, Nebenstraßen, Kreuzungen und Innenhöfe.
 
-Das Spielgebiet ist 1,3 km breit und enthält rund 1.700 echte Gebäude und 98 benannte Straßen. 45 Fahrzeuge stehen in der Garage: 20 echte E-Roller und 25 Motorräder, jedes mit eigenen Fahrwerten. Kurierfahrten, Zeitrennen, ein Tempoblitz, 42 Energiezellen und 6 Sprungrampen bringen Guthaben und Ruf. Das HUD zeigt Straße und Hausnummer, die Minimap die nächsten Straßen und Häuser.
+Das Spielgebiet ist 1,3 km breit und enthält rund 4.700 echte Häuser und 98 benannte Straßen. Jedes Haus hat seine echte Größe, seinen echten Grundriss, seine echte Dachform und seine echte Dachfarbe aus dem Luftbild. 45 Fahrzeuge stehen in der Garage: 20 echte E-Roller und 25 Motorräder, jedes mit eigenen Fahrwerten. Kurierfahrten, Zeitrennen, ein Tempoblitz, 42 Energiezellen und 6 Sprungrampen bringen Guthaben und Ruf. Das HUD zeigt Straße und Hausnummer, die Minimap die nächsten Straßen und Häuser.
 
-Alles ist aus Code erzeugt: Modelle, Texturen, Himmel, Licht und Ton. Es gibt keine externen Dateien und keine CDNs. Der Stadtplan steckt als kompakte Datei im Build. Das Spiel ist ein Prototyp, kein fertiges GTA: Fußgänger, Polizei und Mehrspieler fehlen.
+Alles ist aus Code erzeugt: Modelle, Texturen, Himmel, Licht und Ton. Es gibt keine externen Dateien und keine CDNs. Der Stadtplan und die Häuser stecken als kompakte Dateien im Build. Das Spiel ist ein Prototyp, kein fertiges GTA: Fußgänger, Polizei und Mehrspieler fehlen.
 
 ---
 
@@ -31,13 +31,13 @@ Alles ist aus Code erzeugt: Modelle, Texturen, Himmel, Licht und Ton. Es gibt ke
 | | |
 |---|---|
 | **Fahrzeuge** | 20 E-Roller von Xiaomi, Ninebot, NIU, Apollo, Dualtron, Kaabo, Teverun, NAMI und Vsett. 25 Motorräder von BMW, Kawasaki, Ducati, Suzuki, Honda, Yamaha, Harley-Davidson, KTM, Triumph, Aprilia, Energica und LiveWire. |
-| **Stadt** | Neumarkt in der Oberpfalz aus OpenStreetMap: rund 1.700 Gebäude mit echten Grundrissen, 98 benannte Straßen, Altstadt mit Rathaus, Münster St. Johannes, Hofkirche und Reitstadel, Bahnhofsviertel mit Bahnhof, Maybach-Museum, Ludwig-Donau-Main-Kanal, Parks, Sportplätze, Parkplätze und Bahnlinie. Viertel: Neumarkt Altstadt, Bahnhofsviertel, Holzheim, Woffenbach, Südviertel. |
+| **Stadt** | Neumarkt in der Oberpfalz mit rund 4.700 echten Häusern aus dem amtlichen 3D-Gebäudemodell LoD2 Bayern: echte Grundrisse, Höhen, Dachformen (Sattel-, Walm-, Pult-, Flachdach) und Dachfarben aus dem Luftbild DOP20. Je nach Hausart eigene Fassaden mit Fenstern, in der Altstadt Putzfarben, in Gewerbegebieten Hallenfronten. Dazu 98 benannte Straßen, Altstadt mit Rathaus, Münster St. Johannes (68,9 m), Hofkirche (51,5 m) und Reitstadel, Bahnhofsviertel mit Bahnhof, Maybach-Museum, Ludwig-Donau-Main-Kanal, Parks, Sportplätze, Parkplätze und Bahnlinie. Viertel: Neumarkt Altstadt, Bahnhofsviertel, Holzheim, Woffenbach, Südviertel. |
 | **Streaming** | Häuser, Straßen, Parks und Laternen werden in 80-m-Kacheln gebaut. Nur Kacheln im Umkreis von 280 m um den Fahrer liegen in der Szene. Der Cache hält höchstens 72 Kacheln, ältere werden entsorgt. |
 | **Licht** | Drei Stimmungen mit Taste <kbd>N</kbd>: Abend (Goldene Stunde), Mittag, Nacht. Eigener Himmel, Wolken, Sonne, Schatten, Umgebungskarte und Laternenlicht. |
 | **Karte** | Stadtkarte mit <kbd>K</kbd> oder <kbd>Tab</kbd>: ganz Neumarkt mit Straßennamen, Gebäuden, Rathaus, Kirchen, Parks, Kanal, Bahnlinie, Aufträgen, Energiezellen und dem Start an der Schützenstraße 8. Die Minimap zeigt echte Straßen, Häuser, Parks, die aktuelle Straße und eine Linie zum Ziel. Das HUD nennt Straße und Hausnummer aus OpenStreetMap, zum Beispiel „Schützenstraße 8“. |
 | **Aufträge** | Kurierfahrt, Zeitrennen mit 4 Checkpoints, Tempoblitz. 6 Auftragsorte an echten Punkten: Rathaus, Bahnhof, Ingolstädter Straße, Maybach-Museum, Reitstadel, St. Jobst. 42 Energiezellen, 6 Rampen mit Sprungbonus. Jede Rufstufe bringt 12 % mehr Guthaben für Aufträge, Zellen und Sprünge. |
 | **Garage** | 45 Fahrzeuge ansehen, kaufen und wählen. Guthaben und Rufstufe steigen mit Aufträgen, Zellen und Sprüngen. Ein Hinweis im HUD zeigt das nächste fehlende Fahrzeug und wie viel Guthaben noch fehlt. |
-| **Fahren** | Arcade-Physik mit 120 Schritten pro Sekunde: Drift mit <kbd>Leertaste</kbd>, Boost mit <kbd>Shift</kbd>, Schräglage, Sprünge, Kollision mit Häusern (echte Grundrisse aus OpenStreetMap) und Verkehr. Die Bremse bringt den Wagen zuerst zum Stand; rückwärts geht es erst nach kurzem Halten. Gras und Gehwege bremsen stärker als Asphalt. |
+| **Fahren** | Arcade-Physik mit 120 Schritten pro Sekunde: Drift mit <kbd>Leertaste</kbd>, Boost mit <kbd>Shift</kbd>, Schräglage, Sprünge, Kollision mit Häusern (echte LoD2-Grundrisse) und Verkehr. Die Bremse bringt den Wagen zuerst zum Stand; rückwärts geht es erst nach kurzem Halten. Gras und Gehwege bremsen stärker als Asphalt. |
 | **Touch** | Touch-Steuerung für Handy und APK: links zwei Pfeile zum Lenken, rechts Gas, Bremse, Boost und Drift, unten Auftrag, Garage, Kamera und Karte. Der Auftragsknopf im HUD startet einen Auftrag per Tipp. |
 | **Ton** | Motor, Wind, Hupe, Crash und Musik aus der Web Audio API. |
 | **Speichern** | Guthaben, Garage und Zellen bleiben im localStorage erhalten. |
@@ -68,9 +68,10 @@ Die APK liegt nur unter [Releases](../../releases/latest).
 ## Technik
 
 - three.js 0.187, Vite 8, JavaScript ohne Framework, keine externen Assets.
-- Welt: echte OpenStreetMap-Daten von Neumarkt (Ausschnitt 49,2698–49,2814° N, 11,4488–11,4677° O), Nullpunkt Schützenstraße 8. Erzeugt mit `tools/build-neumarkt.mjs`.
+- Welt: Straßen, Flächen und POIs aus OpenStreetMap, Häuser aus LoD2 Bayern (Kachel 678_5460, 4.707 Gebäude im Umkreis von 920 m), Dachfarben aus DOP20. Nullpunkt Schützenstraße 8. Erzeugt mit `tools/build-neumarkt.mjs` und `tools/build-lod2.mjs`. Der Workflow `city-data.yml` lädt LoD2 und DOP20 und baut die Häuserdateien neu.
+- Fassaden: drei prozedurale Fassadentypen (Altstadthaus, modernes Wohnen/Büro, Laden/Gewerbe) plus schmucklose Wände für Garagen und Schuppen. Fenster sind 4 Achsen × 4 Geschosse je Textur; die Fassadenfarbe kommt je Haus aus einer Palette nach Gebäudeart. Fassadenfarben, Fenster und Türen sind also nicht eins zu eins.
 - Streaming: 80-m-Kacheln, Ladekreis 280 m, Cache höchstens 72 Kacheln, gemergte Geometrien je Kachel, Instanced Meshes für Bäume und Autos.
-- Build-Größe: rund 1,0 MB in `dist/` (gzip ca. 0,3 MB), davon 78 KB komprimierte Stadtplandaten. Das gesamte Projekt bleibt mit Abstand unter dem Budget von 5 GB.
+- Build-Größe: rund 2,6 MB in `dist/` (gzip ca. 1,1 MB). Die Häuserdaten sind ca. 1,6 MB JavaScript (6 Dateien), die Straßendaten ca. 78 KB. Das gesamte Projekt bleibt mit Abstand unter dem Budget von 5 GB.
 - Himmel: eigener Shader, PMREM-Umgebungskarte, ACES-Tonemapping, dezenter Bloom, PCF-Schatten.
 - Debug-Schnittstelle für Tests: `window.__game` mit `state()`, `press()`, `release()`, `step()`, `render()`, `teleport()`, `equip()`, `startMissionForTest()`, `openMap()`, `setAtmo()`, `setQuality()`.
 - Android: Capacitor 7, gebaut in `.github/workflows/android.yml` mit `gradlew assembleDebug`.
@@ -91,17 +92,14 @@ game/
   src/main.js           Schleife, Physik, Kamera, Aufträge, HUD
   src/ui.js             Titel, Garage, Pause, Hilfe, Einstellungen
   src/world.js          Neumarkt-Welt: Kacheln, Streaming, Kollision, Auftragsorte
-  src/city-roads.js     Stadtplan Neumarkt: Straßen (erzeugt)
-  src/city-blds-a.js    Stadtplan Neumarkt: Gebäude 1–835 (erzeugt)
-  src/city-blds-b.js    Stadtplan Neumarkt: Gebäude 836–1669 (erzeugt)
-  src/city-areas.js     Stadtplan Neumarkt: Parks, Sport, Friedhof, Parkplätze (erzeugt)
-  src/city-addrs.js     Stadtplan Neumarkt: Hausnummern (erzeugt)
-  src/city-pois.js      Stadtplan Neumarkt: POIs, Bahnlinie, Gewässer (erzeugt)
-  src/city-data.js      Fügt die Stadtplan-Teile zu RAW zusammen (erzeugt)
-  src/world-util.js     Grenzen, Zufall, Geometrie-Hilfen, decodeCity
+  src/city-data.js      Stadtplan Neumarkt: Straßen, Flächen, Adressen, POIs, Häuser (erzeugt)
+  src/city-blds-a..f.js Echte Häuser aus LoD2: Grundriss, Wände, Dächer, Farben, Adressen (erzeugt)
+  src/city-landmarks.js Benannte Gebäude aus OpenStreetMap (Name, Kartensymbol)
+  src/city-roads.js, city-areas.js, city-pois.js, city-addrs.js  OpenStreetMap-Daten (erzeugt)
+  src/world-util.js     Grenzen, Zufall, Geometrie-Hilfen
   src/streets.js        Straßennamen und Hausnummern
   src/map-draw.js       Zeichnet die Stadtkarte
-  src/world-tex.js      Texturen (Canvas) und Dach-Geometrie
+  src/world-tex.js      Texturen (Canvas): Fassaden, Asphalt, Schilder
   src/world-atmo.js     Himmel, Wolken, Lichtstimmungen
   src/world-traffic.js  Verkehr auf den Straßen
   src/models.js         Fahrzeuge und Fahrer aus Grundkörpern
@@ -110,18 +108,28 @@ game/
   src/style.css         Oberfläche
   capacitor.config.json Android-Hülle
 docs/                   Banner und Screenshots
-.github/workflows/      APK-Build und Release
-tools/build-neumarkt.mjs Baut city-*.js aus OpenStreetMap-Rohdaten
+.github/workflows/      APK-Build, Screenshots, Häuserdaten aus LoD2/DOP20
+tools/build-neumarkt.mjs Baut Straßen, Flächen, Adressen, POIs aus OpenStreetMap
+tools/build-lod2.mjs    Baut die Häuser aus LoD2 Bayern und die Dachfarben aus DOP20
 ```
 
 </details>
 
 ---
 
+## Datenquellen
+
+- **Häuser:** 3D-Gebäudemodelle LoD2 Bayern, © Bayerische Vermessungsverwaltung, CC BY 4.0, https://geodaten.bayern.de/opengeodata/. Enthalten sind Grundriss, Wände, Dächer, Höhen, Dachform, Gebäudeart und Adressen.
+- **Dachfarben:** Digitales Orthophoto DOP20 (Farbe), © Bayerische Vermessungsverwaltung, CC BY 4.0, https://geodaten.bayern.de/opengeodata/. Je Dach wurde die Farbe aus dem Luftbild gemessen und für die 3D-Beleuchtung angepasst.
+- **Straßen, Flächen, Adressen, POIs, benannte Gebäude:** © OpenStreetMap-Mitwirkende, ODbL 1.0, https://www.openstreetmap.org/copyright.
+- **Nicht amtlich:** Fassadenfarben, Fenster, Türen und Fassadentexturen sind aus Code erzeugt.
+
+---
+
 ## Hinweis
 
 - Das Spiel ist ein Prototyp. Fußgänger, Polizei, Missionen mit Story und Mehrspieler fehlen.
-- Die Fahrzeugmodelle sind stilisierte Nachbauten aus Grundkörpern, keine CAD-Daten. Markennamen und technische Daten dienen nur zur Beschreibung.
-- Der Stadtplan ist ein vereinfachter Nachbau von Neumarkt aus OpenStreetMap-Daten (© OpenStreetMap-Mitwirkende, ODbL 1.0). Nicht jede Straße und jedes Haus ist enthalten; Dächer und Höhen sind stilisiert.
-- Die APK ist nicht im Play Store. Sie ist eine Debug-Version ohne eigene Signatur.
+- Die Fahrzeugmodelle sind stilisierte Nachbauten aus Grundkörpern, keine CAD-Daten. Markennamen und technische Daten dienen nur der Beschreibung.
+- Die Häuser sind ein Nachbau von Neumarkt aus dem amtlichen 3D-Gebäudemodell LoD2 Bayern (© Bayerische Vermessungsverwaltung, CC BY 4.0). Grundrisse, Höhen, Dachformen und Dächer sind echt, die Dachfarben aus dem Luftbild DOP20 gemessen. Fassadenfarben, Fenster, Türen und Ladeneinbauten sind aus Code erzeugt und nach Gebäudeart gewählt, also nicht eins zu eins. Straßen und Flächen: © OpenStreetMap-Mitwirkende, ODbL 1.0. Nicht jede Straße und jedes Haus ist enthalten.
+- Die APK ist nicht im Play Store. Sie ist eine Debug-Version mit festem, offenem Debug-Schlüssel (game/debug.keystore), damit neue Versionen über alte installiert werden können.
 - Touch-Steuerung ist eingebaut und wurde im Browser mit simulierten Touch-Events geprüft. Auf einem echten Handy wurden Ton, echte Bildrate und Touch-Steuerung nicht geprüft.

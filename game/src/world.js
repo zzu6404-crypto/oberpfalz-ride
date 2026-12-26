@@ -6,7 +6,8 @@ import * as THREE from 'three';
 import { RAW } from './city-data.js';
 import { mulberry32, LIMIT, segDist, segProject, decodeCity } from './world-util.js';
 import { radialTexture } from './models.js';
-import { asphaltTexture, oldTownTextures, hazardTexture } from './world-tex.js';
+import { asphaltTexture, hazardTexture } from './world-tex.js';
+import { facadeTextures } from './facades.js';
 import { createAtmosphere } from './world-atmo.js';
 import { createTraffic } from './world-traffic.js';
 
@@ -31,39 +32,9 @@ export function districtOf(x, z) {
   return 'Bahnhofsviertel';
 }
 
-const WALL_COL = {
-  house: [0xe8dcc6, 0xf0e6d2, 0xe3cfae, 0xd9c2a0, 0xefd9c4, 0xe6d3b3, 0xf2ead9, 0xdcc9b6],
-  block: [0xd6dbe1, 0xc3cbd3, 0xe6e2da, 0xb7c0c9, 0xd0d4d8, 0xc9beb0, 0xdfe3e6],
-  works: [0xb9b4a8, 0xa9a59b, 0xc2beb2, 0x9c9890],
-  garage: [0x9a978f, 0x8f8c84, 0xa8a49a],
-  church: [0xeee3c8, 0xe9ddc0],
-  town: [0xf0e2c2, 0xead9b4],
-  tower: [0xcfc3ab],
-};
-const ROOF_COL = {
-  house: [0x9a4a34, 0x8a4030, 0xa35a3e, 0x7c3a2c, 0x6d4a3a, 0x8f5038],
-  block: [0x6a6f76, 0x5d6268, 0x777b80],
-  works: [0x70757c, 0x62666c],
-  garage: [0x7b7f84],
-  church: [0x6b4636, 0x7a4a36],
-  town: [0x7c3a2c, 0x8a4030],
-  tower: [0x5f5450],
-};
 const AREA_COL = {
   park: 0x3f5d33, forest: 0x35502c, green: 0x486338, sport: 0x4d6a44, cemetery: 0x4b5b40,
   field: 0x5d6a44, parking: 0x4a4e54, water: 0x2d5570,
-};
-// Wiedererkennungspunkte mit Türmen (Name in OpenStreetMap → Turm auf dem Grundriss)
-const TOWER_CFG = {
-  'Münster St. Johannes': { twin: true, w: 5.2, add: 14, spire: 9 },
-  'Hofkirche': { w: 4.6, add: 12, spire: 8 },
-  'Christuskirche': { w: 4.2, add: 10, spire: 7 },
-  'St. Jobst': { w: 3.8, add: 8, spire: 6 },
-  'Rathaus': { w: 3.8, add: 5.5, spire: 2.4 },
-  'Pulverturm': { w: 4.6, add: 8, spire: 5.5 },
-  'Klostertor': { w: 4.0, add: 4, spire: 2.2 },
-  'Gimplturm': { w: 3.6, add: 6, spire: 4 },
-  'Bertleinsturm': { w: 3.6, add: 6, spire: 4 },
 };
 const FAMOUS_NAMES = new Set([
   'Rathaus', 'Münster St. Johannes', 'Hofkirche', 'Reitstadel', 'Pfalzgrafenschloß', 'Pulverturm',
@@ -129,15 +100,27 @@ export function createWorld(scene) {
   const blds = CITY.blds.map((b) => {
     let sx = 0, sz = 0, minX = 1e9, maxX = -1e9, minZ = 1e9, maxZ = -1e9;
     for (const [x, z] of b.p) { sx += x; sz += z; if (x < minX) minX = x; if (x > maxX) maxX = x; if (z < minZ) minZ = z; if (z > maxZ) maxZ = z; }
-    return { p: b.p, k: b.k, h: b.h, n: b.n || '', cx: sx / b.p.length, cz: sz / b.p.length, minX, maxX, minZ, maxZ, area: Math.abs(polyArea(b.p)) };
+    return { ...b, n: b.n || '', cx: sx / b.p.length, cz: sz / b.p.length, minX, maxX, minZ, maxZ, area: Math.abs(polyArea(b.p)) };
   });
   const colMap = new Map();
   for (const b of blds) {
     push(buckets.b, cellKey(b.cx, b.cz), b);
     push(colMap, cellKey(b.cx, b.cz), { minX: b.minX + 0.15, maxX: b.maxX - 0.15, minZ: b.minZ + 0.15, maxZ: b.maxZ - 0.15 });
   }
-  const famous = [];
-  for (const b of blds) if (b.n && FAMOUS_NAMES.has(b.n)) famous.push(b);
+  // Benannte Gebäude aus OpenStreetMap dem nächsten echten Haus zuordnen (Name, Kartensymbol)
+  for (const L of CITY.landmarks || []) {
+    let best = null, bs = -1e9;
+    for (const b of blds) {
+      const d = Math.hypot(b.cx - L.x, b.cz - L.z);
+      if (d > 60) continue;
+      let inside = 0;
+      for (const pt of L.pts) if (pointInPoly(pt[0], pt[1], b.p)) inside++;
+      const score = (inside / L.pts.length) * 1000 - d;
+      if (score > bs) { bs = score; best = b; }
+    }
+    if (best && bs > -25) { best.n = L.n; best.k = L.k; }
+  }
+  const famous = blds.filter((b) => b.n && FAMOUS_NAMES.has(b.n));
 
   // ── Straßen: Kacheln, Kreuzungen, Laternen, Tempolimit-Netz ──
   const segGrid = new Map();
@@ -196,11 +179,13 @@ export function createWorld(scene) {
   }
 
   // ── Materialien & Texturen ──
-  const winOld = oldTownTextures();
-  const wallMat = new THREE.MeshStandardMaterial({
-    map: winOld.map, emissiveMap: winOld.emissive, emissive: 0xffffff, emissiveIntensity: 0.5,
-    vertexColors: true, roughness: 0.9, metalness: 0.02, envMapIntensity: 0.25,
+  const FT = facadeTextures();
+  const facadeMat = (t) => new THREE.MeshStandardMaterial({
+    map: t.map, emissiveMap: t.emissive, emissive: 0xffffff, emissiveIntensity: 0.5,
+    vertexColors: true, roughness: 0.92, metalness: 0.0, envMapIntensity: 0.22,
   });
+  const wallH = facadeMat(FT.h), wallM = facadeMat(FT.m), wallC = facadeMat(FT.c);
+  const wallPlain = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0.0, envMapIntensity: 0.15 });
   const roofMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, metalness: 0.03, envMapIntensity: 0.3 });
   const asphaltTex = asphaltTexture();
   const roadMat = new THREE.MeshStandardMaterial({ map: asphaltTex, vertexColors: true, roughness: 0.93, metalness: 0.02, envMapIntensity: 0.35 });
@@ -277,74 +262,80 @@ export function createWorld(scene) {
     scene.add(pools);
   }
   const atmo = createAtmosphere(scene, rng);
-  const mats = { lampMat, poolMat, oldMat: wallMat, modernMat: wallMat, shopMat: new THREE.MeshStandardMaterial(), signMat: new THREE.MeshBasicMaterial() };
+  const mats = { lampMat, poolMat, oldMat: wallH, modernMat: wallM, wallMats: [wallH, wallM, wallC], shopMat: new THREE.MeshStandardMaterial(), signMat: new THREE.MeshBasicMaterial() };
 
   // ── Kachel bauen ──
-  function colorOf(pal, b, salt) {
-    const h = Math.abs(Math.round(b.cx * 13 + b.cz * 7 + salt)) % pal.length;
-    return pal[h];
-  }
-  function addBuilding(b, Bw, Br, Bp) {
-    let kind = b.k;
-    if (['Rathaus', 'Rathaus II', 'Rathaus III', 'Rathaus IV', 'Altstadtpassage/ Rathaus III'].includes(b.n)) kind = 'town';
-    const wallPal = WALL_COL[kind] || WALL_COL.house;
-    const roofPal = ROOF_COL[kind] || ROOF_COL.house;
-    const wallRgb = hexRgb(colorOf(wallPal, b, 1));
-    const roofHex = colorOf(roofPal, b, 5);
-    const roofRgb = hexRgb(roofHex);
-    let pts = b.p;
-    if (polyArea(pts) < 0) pts = pts.slice().reverse();
-    let u = 0;
+  // ── Echte Häuser (LoD2 Bayern): Wände mit Fassadentextur, Dächer mit der Farbe aus dem Luftbild ──
+  const BAY = { h: 2.6, k: 2.9, m: 3.2, c: 4.0, s: 3.2 };
+  const STOREY = { h: 3.0, k: 3.3, m: 3.05, c: 3.6, s: 3.0 };
+  function wallNormal(pts) {
+    let nx = 0, ny = 0, nz = 0;
     for (let i = 0; i < pts.length; i++) {
       const a = pts[i], c = pts[(i + 1) % pts.length];
-      const dx = c[0] - a[0], dz = c[1] - a[1];
-      const len = Math.hypot(dx, dz);
-      if (len < 0.35) continue;
-      // Außennormale bei gegen den Uhrzeigersinn gedrehtem Grundriss
-      const nx = dz / len, nz = -dx / len;
-      const u0 = u / 6.4, u1 = (u + len) / 6.4;
-      const v = b.h / 6.4;
-      addQuad(Bw, [a[0], 0, a[1]], [c[0], 0, c[1]], [c[0], b.h, c[1]], [a[0], b.h, a[1]], nx, 0, nz,
-        [[u0, 0], [u1, 0], [u1, v], [u0, v]], wallRgb);
-      u += len;
+      nx += (a[1] - c[1]) * (a[2] + c[2]);
+      ny += (a[2] - c[2]) * (a[0] + c[0]);
+      nz += (a[0] - c[0]) * (a[1] + c[1]);
     }
-    if (kind === 'house' || kind === 'church' || kind === 'town' || kind === 'tower') {
-      // Pyramidendach: gibt der Altstadt ihren Ziegeldach-Umriss
-      const rh = Math.max(1.4, Math.min(4.6, 0.26 * Math.sqrt(b.area)));
-      const A = [b.cx, b.h + rh, b.cz];
-      for (let i = 0; i < pts.length; i++) {
-        const a = pts[i], c = pts[(i + 1) % pts.length];
-        addTri(Br, [a[0], b.h, a[1]], [c[0], b.h, c[1]], A, 0, 1, 0, [[0, 0], [1, 0], [0.5, 1]], roofRgb);
-      }
-    } else {
-      const contour = pts.map(([x, z]) => new THREE.Vector2(x, z));
-      const tris = THREE.ShapeUtils.triangulateShape(contour, []);
-      for (const [i, j, k] of tris) {
-        addTri(Br, [pts[i][0], b.h, pts[i][1]], [pts[j][0], b.h, pts[j][1]], [pts[k][0], b.h, pts[k][1]], 0, 1, 0, [[0, 0], [0, 0], [0, 0]], roofRgb);
-      }
+    const l = Math.hypot(nx, ny, nz) || 1;
+    return [nx / l, ny / l, nz / l];
+  }
+  function addWall(B, pts, bx, bz, rgb, st, uOff) {
+    const n = wallNormal(pts);
+    let mx = 0, mz = 0;
+    for (const p of pts) { mx += p[0]; mz += p[2]; }
+    mx /= pts.length; mz /= pts.length;
+    let nx = n[0], ny = n[1], nz = n[2];
+    if (nx * (mx - bx) + nz * (mz - bz) < 0) { nx = -nx; ny = -ny; nz = -nz; }
+    const plain = st === 's';
+    // Waagrechte Richtung entlang der Wand (für die Fensterachsen)
+    let dirX = 1, dirZ = 0, best = 0;
+    for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) {
+      const dx = pts[j][0] - pts[i][0], dz = pts[j][2] - pts[i][2], l2 = dx * dx + dz * dz;
+      if (l2 > best) { best = l2; const l = Math.sqrt(l2); dirX = dx / l; dirZ = dz / l; }
     }
-    // Turm für Wiedererkennungspunkte
-    const cfg = TOWER_CFG[b.n];
-    if (cfg) {
-      const col = 0xefe3c6;
-      const addTower = (tx, tz) => {
-        const shaftH = b.h + cfg.add;
-        addBox(Bp, tx, shaftH / 2, tz, cfg.w, shaftH, cfg.w, col);
-        const hw = cfg.w / 2 * 1.08;
-        const apex = [tx, shaftH + cfg.spire, tz];
-        const c4 = [[tx - hw, shaftH, tz - hw], [tx + hw, shaftH, tz - hw], [tx + hw, shaftH, tz + hw], [tx - hw, shaftH, tz + hw]];
-        for (let i = 0; i < 4; i++) {
-          const p1 = c4[i], p2 = c4[(i + 1) % 4];
-          addTri(Br, p1, p2, apex, 0, 1, 0, [[0, 0], [0.5, 0], [0.25, 1]], hexRgb(0x5a544e));
-        }
-      };
-      if (cfg.twin) {
-        const alongX = (b.maxX - b.minX) >= (b.maxZ - b.minZ);
-        const half = alongX ? (b.maxX - b.minX) * 0.3 : (b.maxZ - b.minZ) * 0.3;
-        if (alongX) { addTower(b.cx - half, b.cz); addTower(b.cx + half, b.cz); }
-        else { addTower(b.cx, b.cz - half); addTower(b.cx, b.cz + half); }
-      } else addTower(b.cx, b.cz);
+    let p0 = 1e9;
+    for (const p of pts) { const t = p[0] * dirX + p[2] * dirZ; if (t < p0) p0 = t; }
+    const bay = BAY[st] || 3.0, stH = STOREY[st] || 3.0;
+    const uvh = pts.map((p) => {
+      const u = p[0] * dirX + p[2] * dirZ - p0, v = p[1];
+      return [u, v, plain ? 0 : (u / bay + uOff) / 4, plain ? 0 : v / (stH * 4)];
+    });
+    const contour = uvh.map((q) => new THREE.Vector2(q[0], q[1]));
+    let tris;
+    try { tris = THREE.ShapeUtils.triangulateShape(contour, []); } catch (e) { tris = []; }
+    for (const [i, j, k] of tris) {
+      const a = pts[i], b = pts[j], c = pts[k];
+      addTri(B, [a[0], a[1], a[2]], [b[0], b[1], b[2]], [c[0], c[1], c[2]], nx, ny, nz,
+        [[uvh[i][2], uvh[i][3]], [uvh[j][2], uvh[j][3]], [uvh[k][2], uvh[k][3]]], rgb);
     }
+  }
+  function addRoof(B, pts, rgb) {
+    let nx = 0, ny = 0, nz = 0;
+    const [x0, y0, z0] = pts[0];
+    for (let i = 1; i + 1 < pts.length; i++) {
+      const ux = pts[i][0] - x0, uy = pts[i][1] - y0, uz = pts[i][2] - z0;
+      const vx = pts[i + 1][0] - x0, vy = pts[i + 1][1] - y0, vz = pts[i + 1][2] - z0;
+      nx += uy * vz - uz * vy; ny += uz * vx - ux * vz; nz += ux * vy - uy * vx;
+    }
+    const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
+    if (ny < 0) { nx = -nx; ny = -ny; nz = -nz; }
+    const contour = pts.map((p) => new THREE.Vector2(p[0], p[2]));
+    let tris;
+    try { tris = THREE.ShapeUtils.triangulateShape(contour, []); } catch (e) { tris = []; }
+    for (const [i, j, k] of tris) {
+      const a = pts[i], b = pts[j], c = pts[k];
+      addTri(B, [a[0], a[1], a[2]], [b[0], b[1], b[2]], [c[0], c[1], c[2]], nx, ny, nz, [[0, 0], [0, 0], [0, 0]], rgb);
+    }
+  }
+  function addBuilding(b, bufs) {
+    const st = b.st || 'h';
+    const rgb = hexRgb(b.col);
+    const B = st === 'h' || st === 'k' ? bufs.wH : st === 'm' ? bufs.wM : st === 'c' ? bufs.wC : bufs.wS;
+    const hh = ((Math.round(b.cx * 7) * 73856093) ^ (Math.round(b.cz * 5) * 19349663)) >>> 0;
+    const uOff = hh % 4;
+    for (const poly of b.walls) addWall(B, poly, b.cx, b.cz, rgb, st, uOff);
+    const rrgb = hexRgb(b.rcol);
+    for (const poly of b.roofs) addRoof(bufs.r, poly, rrgb);
   }
   function addRibbon(B, ax, az, bx, bz, width, y, hex, uvPlanar) {
     const len = Math.hypot(bx - ax, bz - az) || 1;
@@ -364,9 +355,10 @@ export function createWorld(scene) {
 
   function buildChunk(ci, cj) {
     const key = ck(ci, cj);
-    const Bw = newBuf(), Br = newBuf(), Bd = newBuf(), Bs = newBuf(), Bk = newBuf(), Bp = newBuf(), Bl = newBuf();
+    const bufs = { wH: newBuf(), wM: newBuf(), wC: newBuf(), wS: newBuf(), r: newBuf() };
+    const Br = bufs.r, Bd = newBuf(), Bs = newBuf(), Bk = newBuf(), Bp = newBuf(), Bl = newBuf();
     // Häuser
-    for (const b of buckets.b.get(key) || []) addBuilding(b, Bw, Br, Bp);
+    for (const b of buckets.b.get(key) || []) addBuilding(b, bufs);
     // Straßen
     for (const sg of buckets.r.get(key) || []) {
       addRibbon(Bd, sg.ax, sg.az, sg.bx, sg.bz, sg.w + 3.2, 0.012, 0x6d6a63, false);
@@ -415,7 +407,10 @@ export function createWorld(scene) {
       m.castShadow = !!cast; m.receiveShadow = true;
       group.add(m);
     };
-    addMesh(Bw, wallMat, true);
+    addMesh(bufs.wH, wallH, true);
+    addMesh(bufs.wM, wallM, true);
+    addMesh(bufs.wC, wallC, true);
+    addMesh(bufs.wS, wallPlain, true);
     addMesh(Br, roofMat, true);
     addMesh(Bd, groundMat, false);
     addMesh(Bs, roadMat, false);

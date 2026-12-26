@@ -169,8 +169,7 @@ export function createAtmosphere(scene, rng) {
     // Laternen & Fenster
     mats.lampMat.emissiveIntensity = cfg.lamp;
     mats.poolMat.opacity = cfg.lampPool;
-    mats.oldMat.emissiveIntensity = cfg.win;
-    mats.modernMat.emissiveIntensity = cfg.win;
+    for (const m of mats.wallMats || [mats.oldMat, mats.modernMat]) if (m && m.emissiveMap) m.emissiveIntensity = cfg.win;
     mats.shopMat.emissiveIntensity = 0.1 + cfg.win * 0.7;
     mats.signMat.color.setScalar(cfg.sign);
     // Umgebung

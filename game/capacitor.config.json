@@ -1,0 +1,9 @@
+{
+  "appId": "de.oberpfalz.ride",
+  "appName": "Oberpfalz Ride",
+  "webDir": "dist",
+  "backgroundColor": "#101114",
+  "android": {
+    "allowMixedContent": false
+  }
+}

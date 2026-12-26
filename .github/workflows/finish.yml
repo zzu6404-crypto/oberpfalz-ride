@@ -1,0 +1,27 @@
+name: finish
+on:
+  push:
+    paths:
+      - 'ship/**'
+permissions:
+  contents: write
+jobs:
+  finish:
+    if: contains(github.event.head_commit.message, '[finish]')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Dateien schreiben
+        run: |
+          set -e
+          mkdir -p tools
+          cat ship/game_package_json.1 > game/package.json
+          cat ship/game_scripts_shots_mjs.1 > game/scripts/shots.mjs
+          cat ship/tools_build-neumarkt_mjs.1 ship/tools_build-neumarkt_mjs.2 > tools/build-neumarkt.mjs
+          ls -l game/package.json game/scripts/shots.mjs tools/build-neumarkt.mjs
+          git rm -r -q ship .github/workflows/finish.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Neumarkt: Paket, Screenshot-Skript und Generator ergaenzt"
+          git push

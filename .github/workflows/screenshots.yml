@@ -39,4 +39,10 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add docs/*.jpg
-          if git diff --cached --quiet; then echo "keine Aenderung"; else git commit -m "docs: Screenshots aus dem Spiel erzeugen" && git push; fi
+          if git diff --cached --quiet; then echo "keine Aenderung"; exit 0; fi
+          git commit -m "docs: Screenshots aus dem Spiel erzeugen"
+          for i in 1 2 3 4; do
+            git pull --rebase -q && git push && exit 0
+            sleep 5
+          done
+          exit 1

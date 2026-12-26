@@ -1,7 +1,5 @@
-// Oberpfalz Ride – Grundwerte und Hilfsfunktionen der Stadt.
-export const GRID = { N: 15, PITCH: 90, ROAD_HALF: 9, BLOCK_HALF: 36 };
-export const WORLD_HALF = ((GRID.N - 1) / 2) * GRID.PITCH + GRID.ROAD_HALF; // 639
-export const LIMIT = { xMin: -632, xMax: 632, zMin: -632, zMax: 624 };
+// Oberpfalz Ride – Grundwerte und Geometrie-Hilfen der Stadt Neumarkt.
+export const LIMIT = { xMin: -618, xMax: 618, zMin: -618, zMax: 618 };
 
 export function mulberry32(seed) {
   let a = seed >>> 0;
@@ -12,24 +10,55 @@ export function mulberry32(seed) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
-export const roadCoord = (i) => (i - (GRID.N - 1) / 2) * GRID.PITCH;
-export const blockCenter = (b) => (b - (GRID.N - 1) / 2 + 0.5) * GRID.PITCH;
-export const ROAD_CENTERS = Array.from({ length: GRID.N }, (_, i) => roadCoord(i));
 
-// Liegt der Punkt auf Asphalt? (Straßen laufen als Band um jede Rasterlinie)
-export function isOnRoad(x, z) {
-  const half = GRID.ROAD_HALF + 0.8;
-  for (const rc of ROAD_CENTERS) {
-    if (Math.abs(x - rc) <= half || Math.abs(z - rc) <= half) return true;
-  }
-  return false;
+// Abstand von Punkt (px,pz) zur Strecke (ax,az)–(bx,bz).
+export function segDist(px, pz, ax, az, bx, bz) {
+  const dx = bx - ax, dz = bz - az;
+  const l2 = dx * dx + dz * dz;
+  if (l2 < 1e-9) return Math.hypot(px - ax, pz - az);
+  let t = ((px - ax) * dx + (pz - az) * dz) / l2;
+  t = t < 0 ? 0 : t > 1 ? 1 : t;
+  return Math.hypot(px - (ax + dx * t), pz - (az + dz * t));
 }
 
-export function districtOf(x, z) {
-  if (z > 270) return 'Donau-Hafen';
-  if (x > 180 && z < -150) return 'Weiden';
-  if (x < -180 && z < -150) return 'Amberg';
-  if (x > 150 && z > -150 && z <= 270) return 'Naabpark';
-  if (Math.abs(x) <= 180 && Math.abs(z) <= 200) return 'Regensburg Altstadt';
-  return 'Stadtviertel';
+// Punkt auf einer Strecke in der Nähe von (px,pz): Anteil t und Abstand.
+export function segProject(px, pz, ax, az, bx, bz) {
+  const dx = bx - ax, dz = bz - az;
+  const l2 = dx * dx + dz * dz || 1e-9;
+  const t = Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / l2));
+  const x = ax + dx * t, z = az + dz * t;
+  return { t, x, z, d: Math.hypot(px - x, pz - z) };
+}
+
+// ── Stadtplan entpacken (Format aus tools/build-neumarkt.mjs) ──
+const A36 = '0123456789abcdefghijklmnopqrstuvwxyz';
+const A64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+function unzz(z) { return z & 1 ? -(z + 1) / 2 : z / 2; }
+const BK = { h: 'house', b: 'block', w: 'works', g: 'garage', c: 'church', t: 'town', u: 'tower', p: 'public' };
+const AK = { p: 'park', f: 'forest', g: 'green', s: 'sport', c: 'cemetery', l: 'field', k: 'parking', w: 'water' };
+const PK = { s: 'sehen', e: 'essen', l: 'laden', p: 'park', h: 'hotel', b: 'bahnhof', u: 'bus' };
+const WK = { c: 'canal', s: 'stream', r: 'river' };
+export function decodeCity(raw) {
+  let cx = 0, cz = 0;
+  const decPoly = (s) => {
+    let i = 0;
+    const read = () => {
+      if (s.charCodeAt(i) === 64) { const v = (A64.indexOf(s[i + 1]) << 6) | A64.indexOf(s[i + 2]); i += 3; return v; }
+      return A36.indexOf(s[i++]);
+    };
+    cx += unzz(read()); cz += unzz(read());
+    const out = [[cx, cz]];
+    let x = cx, z = cz;
+    while (i < s.length) { x += unzz(read()); z += unzz(read()); out.push([x, z]); }
+    return out;
+  };
+  const roads = raw.roads.map((row) => { const r = row.split('~'); return { n: r[0], w: +r[1], c: +r[2], p: decPoly(r[3]) }; });
+  const blds = raw.blds.map((row) => { const r = row.split('~'); const b = { p: decPoly(r[0]), h: +r[1], k: BK[r[2]] || 'house' }; if (r[3]) b.n = r[3]; return b; });
+  const areas = raw.areas.map((row) => { const r = row.split('~'); const a = { k: AK[r[0]] || 'park', p: decPoly(r[2]) }; if (r[1]) a.n = r[1]; return a; });
+  const rails = raw.rails.map(decPoly);
+  const waters = raw.waters.map((row) => { const r = row.split('~'); return { k: WK[r[0]] || 'stream', n: r[1], p: decPoly(r[2]) }; });
+  const addrs = [];
+  for (const [street, list] of Object.entries(raw.addrs)) for (const item of list.split(';')) { const a = item.split(','); addrs.push([+a[0], +a[1], street, a[2]]); }
+  const pois = raw.pois.map((row) => { const r = row.split('~'); return { x: +r[0], z: +r[1], k: PK[r[2]] || 'sehen', n: r[3] }; });
+  return { lat0: raw.lat0, lon0: raw.lon0, roads, blds, areas, addrs, pois, places: [], rails, waters };
 }

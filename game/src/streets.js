@@ -1,43 +1,36 @@
-// Oberpfalz Ride – Straßennamen und Hausnummern für HUD, Minimap und Stadtkarte.
-// Senkrechte Straßen laufen Nord–Süd bei x = roadCoord(i), waagerechte West–Ost bei z = roadCoord(j).
-import { ROAD_CENTERS } from './world-util.js';
+// Oberpfalz Ride – Straßennamen und Hausnummern aus dem Neumarkt-Stadtplan.
+// Quelle: OpenStreetMap (© OpenStreetMap-Mitwirkende, ODbL 1.0), siehe city-data.js.
+import { CITY } from './world.js';
+import { segDist } from './world-util.js';
 
-export const STREETS_V = [
-  'Donaustaufer Weg', 'Wutzlhofener Straße', 'Prüfeninger Straße', 'Kumpfmühler Straße', 'Von-der-Tann-Straße',
-  'Ludwigstraße', 'Maximilianstraße', 'Schützenstraße', 'Ostengasse', 'Landshuter Straße',
-  'Isarstraße', 'Innstraße', 'Weidener Straße', 'Amberger Straße', 'Hafenstraße',
-];
-export const STREETS_H = [
-  'Erhardigasse', 'St.-Peters-Weg', 'Wahlenstraße', 'Gesandtenstraße', 'Residenzstraße',
-  'Domplatz', 'Schwanenplatz', 'Marktplatz', 'Neupfarrplatz', 'Dachauplatz',
-  'Straubinger Straße', 'Passauer Straße', 'Deggendorfer Straße', 'Kelheimer Straße', 'Uferstraße',
-];
-
-function nearestIndex(v) {
-  let best = 0, bd = Infinity;
-  for (let i = 0; i < ROAD_CENTERS.length; i++) {
-    const d = Math.abs(v - ROAD_CENTERS[i]);
-    if (d < bd) { bd = d; best = i; }
-  }
-  return [best, bd];
+const SEGS = [];
+for (const r of CITY.roads) {
+  if (!r.n) continue;
+  for (let i = 1; i < r.p.length; i++) SEGS.push([r.p[i - 1][0], r.p[i - 1][1], r.p[i][0], r.p[i][1], r.n]);
 }
 
-// Nächste Straße zu einem Punkt.
+// Nächste benannte Straße zu einem Punkt.
 export function streetAt(x, z) {
-  const [iv, dv] = nearestIndex(x);
-  const [ih, dh] = nearestIndex(z);
-  if (dv <= dh) return { axis: 'v', index: iv, name: STREETS_V[iv], lat: x - ROAD_CENTERS[iv], dist: dv, along: z };
-  return { axis: 'h', index: ih, name: STREETS_H[ih], lat: z - ROAD_CENTERS[ih], dist: dh, along: x };
+  let name = 'Schützenstraße', bd = Infinity;
+  for (const s of SEGS) {
+    const d = segDist(x, z, s[0], s[1], s[2], s[3]);
+    if (d < bd) { bd = d; name = s[4]; }
+  }
+  return { name, dist: bd };
 }
 
-// Hausnummer wächst von der Stadtmitte nach außen. Eine Straßenseite hat gerade, die andere ungerade Nummern.
-export function houseNumberAt(along, lat) {
-  const base = 2 * (1 + Math.floor(Math.abs(along) / 20));
-  return lat >= 0 ? base : base - 1;
-}
-
-// Aktuelle Adresse: Straße + Hausnummer, z. B. "Schützenstraße 8".
+// Aktuelle Adresse: nächster Hauseingang aus OSM, sonst nur der Straßenname.
 export function addressAt(x, z) {
+  let best = null, bd = 26;
+  for (const a of CITY.addrs) {
+    const d = Math.hypot(a[0] - x, a[1] - z);
+    if (d < bd) { bd = d; best = a; }
+  }
+  if (best) return { name: best[2], num: best[3], exact: true };
   const st = streetAt(x, z);
-  return { name: st.name, num: houseNumberAt(st.along, st.lat), axis: st.axis, index: st.index, dist: st.dist };
+  return { name: st.name, num: '', exact: false };
+}
+
+export function formatAddress(ad) {
+  return ad.num ? `${ad.name} ${ad.num}` : ad.name;
 }

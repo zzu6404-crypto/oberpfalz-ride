@@ -1,96 +1,137 @@
-// Oberpfalz Ride – zeichnet die große Stadtkarte in Draufsicht (Canvas 2D).
-// Zeigt Blöcke, Straßen mit Namen, Viertel, Wahrzeichen, Aufträge, Energiezellen und den Start.
+// Oberpfalz Ride – zeichnet die große Stadtkarte von Neumarkt i.d.OPf. in Draufsicht (Canvas 2D).
+// Grundlage: world.roads, world.blds, world.areas, world.pois (OpenStreetMap, ODbL 1.0).
 export const MAP_SPOT_COL = { courier: '#e0a23a', race: '#8fb8ff', speed: '#e07a63' };
+const AREA_FILL = {
+  park: '#2f4a2a', forest: '#294222', green: '#33502c', sport: '#3d5236', cemetery: '#3a4536',
+  field: '#38432f', parking: '#31363c', water: '#223d57',
+};
+const SHORT_NAME = {
+  'Museum für historische Maybach-Fahrzeuge': 'Maybach-Museum',
+  'Altstadtpassage/ Rathaus III': 'Rathaus III',
+  'Neumarkter Brauereimuseum': 'Brauereimuseum',
+  'Stadtbibliothek Neumarkt': 'Stadtbibliothek',
+  'Finanzamt Neumarkt': 'Finanzamt',
+};
 
-export function drawCityMap(g, W, H, world, player, spawn, streetsV, streetsH) {
-  const EXT = 690;
+export function drawCityMap(g, W, H, world, player, spawn) {
+  const EXT = 640;
   const s = W / (EXT * 2);
   const X = (x) => (x + EXT) * s;
   const Z = (z) => (z + EXT) * s;
+  const poly = (p) => { g.beginPath(); for (let i = 0; i < p.length; i++) { const x = X(p[i][0]), y = Z(p[i][1]); if (i) g.lineTo(x, y); else g.moveTo(x, y); } g.closePath(); };
+  const line = (p) => { g.beginPath(); for (let i = 0; i < p.length; i++) { const x = X(p[i][0]), y = Z(p[i][1]); if (i) g.lineTo(x, y); else g.moveTo(x, y); } };
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   g.lineJoin = 'round';
   // Land
-  g.fillStyle = '#161c17';
+  g.fillStyle = '#151b16';
   g.fillRect(0, 0, W, H);
-  // Donau
-  g.fillStyle = '#223d57';
-  g.fillRect(0, Z(639), W, H - Z(639));
-  g.fillStyle = 'rgba(255,255,255,0.06)';
-  for (let i = 0; i < 4; i++) g.fillRect(0, Z(647 + i * 10), W, 1.5);
-  // Stadtblöcke
-  const FILL = { old: '#4a3f30', city: '#333a44', naab: '#353c31', weiden: '#2c3d4c', harbor: '#3b424b', park: '#2f4a2a', mc: '#356030', plaza: '#5a4a30' };
-  const bw = 70 * s;
-  for (const b of world.blocks) {
-    g.fillStyle = FILL[b.kind] || '#333a44';
-    g.fillRect(X(b.cx - 35), Z(b.cz - 35), bw, bw);
-    if (b.kind === 'mc') {
-      g.fillStyle = 'rgba(255,255,255,0.10)';
-      for (let k = 0; k < 7; k++) {
-        const ox = ((k * 37 + b.bi * 19) % 48) - 24, oz = ((k * 53 + b.bj * 23) % 48) - 24;
-        g.fillRect(X(b.cx + ox) - 4, Z(b.cz + oz) - 4, 8, 8);
+  g.fillStyle = '#1e2420';
+  g.fillRect(X(-630), Z(-630), 1260 * s, 1260 * s);
+  // Parks, Wasser, Sport, Parkplätze
+  for (const a of world.areas) {
+    g.fillStyle = AREA_FILL[a.k] || '#33502c';
+    poly(a.p); g.fill();
+  }
+  // Wasserlinien (Kanal, Bäche)
+  g.lineCap = 'round';
+  g.strokeStyle = '#223d57';
+  for (const w of world.waters) {
+    g.lineWidth = Math.max(2, (w.k === 'canal' ? 11 : w.k === 'river' ? 16 : 4) * s);
+    line(w.p); g.stroke();
+  }
+  // Bahnlinien
+  g.strokeStyle = '#3d4147';
+  g.lineWidth = Math.max(1.5, 3 * s);
+  for (const r of world.rails) { line(r); g.stroke(); }
+  // Häuser
+  for (const b of world.blds) {
+    const special = b.k === 'church' || b.k === 'tower' || b.k === 'town';
+    const fam = world.landmarks.includes(b);
+    g.fillStyle = b.k === 'town' ? '#e0a23a' : special ? '#a8874f' : fam ? '#c99a4a' : '#4b525c';
+    poly(b.p); g.fill();
+  }
+  // Straßen: erst dunkler Rand, dann Belag
+  g.lineCap = 'round';
+  for (const pass of [0, 1]) {
+    for (const rd of world.roads) {
+      if (pass === 0) {
+        if (rd.c > 2) continue;
+        g.strokeStyle = '#14181c';
+        g.lineWidth = (rd.w + 2.6) * s;
+      } else {
+        g.strokeStyle = rd.c === 1 ? '#8b949f' : rd.c === 2 ? '#757d88' : rd.c === 3 ? '#6a655a' : '#4f565f';
+        g.lineWidth = Math.max(1.2, rd.w * s);
       }
-    }
-    if (b.kind === 'plaza') {
-      g.strokeStyle = '#e0a23a';
-      g.lineWidth = 4;
-      g.beginPath(); g.arc(X(b.cx), Z(b.cz), 14, 0, Math.PI * 2); g.stroke();
-      g.fillStyle = '#e0a23a';
-      g.beginPath(); g.arc(X(b.cx), Z(b.cz), 5, 0, Math.PI * 2); g.fill();
+      line(rd.p); g.stroke();
     }
   }
-  // Straßen
-  const rw = 18 * s;
-  g.fillStyle = '#59616c';
-  for (const rc of world.roadCenters) {
-    g.fillRect(X(rc) - rw / 2, Z(-639), rw, Z(639) - Z(-639));
-    g.fillRect(X(-639), Z(rc) - rw / 2, X(639) - X(-639), rw);
-  }
-  g.strokeStyle = 'rgba(236,235,231,0.22)';
-  g.lineWidth = 1;
-  g.setLineDash([6, 7]);
-  for (const rc of world.roadCenters) {
-    g.beginPath(); g.moveTo(X(rc), Z(-639)); g.lineTo(X(rc), Z(639)); g.stroke();
-    g.beginPath(); g.moveTo(X(-639), Z(rc)); g.lineTo(X(639), Z(rc)); g.stroke();
-  }
-  g.setLineDash([]);
-  // Straßennamen
-  g.font = '700 22px system-ui, sans-serif';
-  for (let i = 0; i < streetsV.length; i++) {
-    g.save();
-    g.translate(X(world.roadCenters[i]), Z(-420));
-    g.rotate(-Math.PI / 2);
-    g.strokeStyle = 'rgba(15,18,16,0.9)'; g.lineWidth = 6; g.strokeText(streetsV[i], 0, 0);
-    g.fillStyle = '#f0eee8'; g.fillText(streetsV[i], 0, 0);
-    g.restore();
-  }
-  for (let j = 0; j < streetsH.length; j++) {
-    g.strokeStyle = 'rgba(15,18,16,0.9)'; g.lineWidth = 6; g.strokeText(streetsH[j], X(-430), Z(world.roadCenters[j]));
-    g.fillStyle = '#f0eee8'; g.fillText(streetsH[j], X(-430), Z(world.roadCenters[j]));
+  // Straßennamen: die längsten Straßen der Stadt
+  {
+    const byName = new Map();
+    for (const rd of world.roads) {
+      if (!rd.n) continue;
+      let total = 0, best = null;
+      for (let i = 1; i < rd.p.length; i++) {
+        const a = rd.p[i - 1], b = rd.p[i];
+        const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        total += l;
+        if (!best || l > best.l) best = { l, x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2, ang: Math.atan2(b[1] - a[1], b[0] - a[0]) };
+      }
+      const cur = byName.get(rd.n);
+      if (!cur) byName.set(rd.n, { total, best, c: rd.c });
+      else { cur.total += total; if (best && best.l > cur.best.l) cur.best = best; if (rd.c < cur.c) cur.c = rd.c; }
+    }
+    const list = [...byName.entries()].map(([n, v]) => ({ n, ...v })).sort((a, b) => b.total - a.total).slice(0, 26);
+    g.font = '600 17px system-ui, sans-serif';
+    for (const r of list) {
+      let ang = r.best.ang;
+      if (ang > Math.PI / 2) ang -= Math.PI;
+      if (ang < -Math.PI / 2) ang += Math.PI;
+      g.save();
+      g.translate(X(r.best.x), Z(r.best.z));
+      g.rotate(ang);
+      g.lineWidth = 5; g.strokeStyle = 'rgba(15,19,22,0.92)';
+      g.strokeText(r.n, 0, 0);
+      g.fillStyle = '#e8e6df';
+      g.fillText(r.n, 0, 0);
+      g.restore();
+    }
   }
   // Viertel
   g.font = '800 30px system-ui, sans-serif';
-  g.fillStyle = 'rgba(236,235,231,0.22)';
-  g.fillText('REGENSBURG ALTSTADT', X(0), Z(0));
-  g.fillText('WEIDEN', X(450), Z(-360));
-  g.fillText('AMBERG', X(-450), Z(-360));
-  g.fillText('NAABPARK', X(450), Z(60));
-  g.fillText('DONAU-HAFEN', X(0), Z(405));
-  g.fillText('STADTVIERTEL', X(-450), Z(60));
-  g.font = '600 24px system-ui, sans-serif';
-  g.fillStyle = 'rgba(190,214,238,0.8)';
-  g.fillText('Donau', X(0), Z(664));
-  // Wahrzeichen
-  g.font = '700 21px system-ui, sans-serif';
-  for (const b of world.blocks) {
-    if (b.kind === 'plaza') { g.fillStyle = '#f2c97a'; g.fillText('Dom', X(b.cx), Z(b.cz - 52)); }
-    else if (b.kind === 'mc') { g.fillStyle = '#b6e0a6'; g.fillText('Minecraft', X(b.cx), Z(b.cz - 48)); }
+  g.fillStyle = 'rgba(236,235,231,0.20)';
+  g.fillText('ALTSTADT', X(-250), Z(-470));
+  g.fillText('BAHNHOFSVIERTEL', X(-40), Z(140));
+  g.fillText('HOLZHEIM', X(455), Z(40));
+  g.fillText('WOFFENBACH', X(-470), Z(40));
+  g.fillText('SÜDVIERTEL', X(0), Z(490));
+  // Wiedererkennungspunkte
+  g.font = '700 17px system-ui, sans-serif';
+  const labeled = new Set();
+  for (const b of world.landmarks) {
+    const label = SHORT_NAME[b.n] || b.n;
+    if (labeled.has(label)) continue;
+    labeled.add(label);
+    const tx = X(b.cx), ty = Z(b.cz) - 22;
+    g.lineWidth = 5; g.strokeStyle = 'rgba(12,15,17,0.92)';
+    g.strokeText(label, tx, ty);
+    g.fillStyle = '#f2c97a';
+    g.fillText(label, tx, ty);
+  }
+  for (const p of world.pois) {
+    if (p.k !== 'bahnhof') continue;
+    const tx = X(p.x), ty = Z(p.z) + 22;
+    g.lineWidth = 5; g.strokeStyle = 'rgba(12,15,17,0.92)';
+    g.strokeText('Bahnhof Neumarkt (Oberpf)', tx, ty);
+    g.fillStyle = '#bcd3ea';
+    g.fillText('Bahnhof Neumarkt (Oberpf)', tx, ty);
   }
   // Energiezellen
   g.fillStyle = '#f2c97a';
   for (const p of world.pickups) {
     if (p.collected) continue;
-    g.beginPath(); g.arc(X(p.x), Z(p.z), 4.4, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(X(p.x), Z(p.z), 4.2, 0, Math.PI * 2); g.fill();
   }
   // Auftragsorte
   for (const sp of world.missionSpots) {
@@ -107,7 +148,7 @@ export function drawCityMap(g, W, H, world, player, spawn, streetsV, streetsH) {
   g.setLineDash([6, 5]);
   g.beginPath(); g.arc(X(spawn.x), Z(spawn.z), 20, 0, Math.PI * 2); g.stroke();
   g.setLineDash([]);
-  g.font = '700 20px system-ui, sans-serif';
+  g.font = '700 19px system-ui, sans-serif';
   const startLabel = 'Start: Schützenstraße 8';
   const tw = g.measureText(startLabel).width;
   const sx = X(spawn.x) + 26, sz = Z(spawn.z) + 2;

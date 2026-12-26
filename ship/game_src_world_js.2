@@ -1,0 +1,154 @@
+    }
+    // Kreuzungspunkte (Straßenecken) für saubere Asphaltflächen
+    for (const [x, z] of rd.p) {
+      const nk = Math.round(x * 2) + '_' + Math.round(z * 2);
+      const prev = nodeTiles.get(nk);
+      if (prev) { prev.w = Math.max(prev.w, rd.w); continue; }
+      const nd = { x, z, w: rd.w };
+      nodeTiles.set(nk, nd);
+      push(buckets.j, cellKey(x, z), nd);
+    }
+  }
+  void roadTiles;
+
+  // ── Flächen: Parks, Wasser, Sport, Parkplätze ──
+  const areas = [];
+  const waterPolys = [];
+  for (const a of CITY.areas) {
+    let sx = 0, sz = 0, minX = 1e9, maxX = -1e9, minZ = 1e9, maxZ = -1e9;
+    for (const [x, z] of a.p) { sx += x; sz += z; if (x < minX) minX = x; if (x > maxX) maxX = x; if (z < minZ) minZ = z; if (z > maxZ) maxZ = z; }
+    const cx = sx / a.p.length, cz = sz / a.p.length;
+    const d = { p: a.p, k: a.k, n: a.n || '', cx, cz, minX, maxX, minZ, maxZ, area: Math.abs(polyArea(a.p)) };
+    areas.push(d);
+    if (a.k === 'water') waterPolys.push(d);
+    else push(buckets.a, cellKey(cx, cz), d);
+  }
+
+  // ── Materialien & Texturen ──
+  const winOld = oldTownTextures();
+  const wallMat = new THREE.MeshStandardMaterial({
+    map: winOld.map, emissiveMap: winOld.emissive, emissive: 0xffffff, emissiveIntensity: 0.5,
+    vertexColors: true, roughness: 0.9, metalness: 0.02, envMapIntensity: 0.25,
+  });
+  const roofMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, metalness: 0.03, envMapIntensity: 0.3 });
+  const asphaltTex = asphaltTexture();
+  const roadMat = new THREE.MeshStandardMaterial({ map: asphaltTex, vertexColors: true, roughness: 0.93, metalness: 0.02, envMapIntensity: 0.35 });
+  const groundMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0 });
+  const markMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0 });
+  const propMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.45, envMapIntensity: 0.6 });
+  const lampMat = new THREE.MeshStandardMaterial({ color: 0xfff1d6, emissive: 0xffdc9e, emissiveIntensity: 0.2, roughness: 0.4, metalness: 0.1 });
+  const treeTrunkMat = new THREE.MeshStandardMaterial({ color: 0x4a3828, roughness: 0.95 });
+  const treeLeafMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, metalness: 0, flatShading: true, envMapIntensity: 0.2 });
+  const treeTrunkGeo = new THREE.CylinderGeometry(0.14, 0.25, 3.6, 7); treeTrunkGeo.translate(0, 1.8, 0);
+  const treeLeafGeo = new THREE.IcosahedronGeometry(1, 1);
+  const TREE_GREENS = [0x4f6b3a, 0x5c7a44, 0x47603a, 0x667f4c];
+
+  // ── Statischer Untergrund: Außenland, Stadtboden, Hügel, Wasser, Bahn ──
+  const outer = new THREE.Mesh(new THREE.PlaneGeometry(5200, 5200), new THREE.MeshStandardMaterial({ color: 0x7f8a66, roughness: 1 }));
+  outer.rotation.x = -Math.PI / 2; outer.position.y = -0.09; outer.receiveShadow = true; scene.add(outer);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400), new THREE.MeshStandardMaterial({ color: 0x3d3f3b, roughness: 1 }));
+  floor.rotation.x = -Math.PI / 2; floor.position.y = -0.03; floor.receiveShadow = true; scene.add(floor);
+  {
+    const hillGeo = new THREE.SphereGeometry(1, 16, 10);
+    const hillMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 });
+    const N = 24;
+    const hills = new THREE.InstancedMesh(hillGeo, hillMat, N);
+    const d = new THREE.Object3D();
+    const cols = [0x4f6a44, 0x5b764c, 0x48603e, 0x647e55];
+    for (let i = 0; i < N; i++) {
+      const a = (i / N) * Math.PI * 2 + rng() * 0.18, r = 880 + rng() * 420;
+      d.position.set(Math.cos(a) * r, -10, Math.sin(a) * r);
+      d.scale.set(220 + rng() * 200, 50 + rng() * 80, 200 + rng() * 180);
+      d.rotation.set(0, rng() * 3, 0); d.updateMatrix();
+      hills.setMatrixAt(i, d.matrix);
+      hills.setColorAt(i, new THREE.Color(cols[i % cols.length]));
+    }
+    hills.instanceMatrix.needsUpdate = true;
+    if (hills.instanceColor) hills.instanceColor.needsUpdate = true;
+    hills.frustumCulled = false;
+    scene.add(hills);
+  }
+  // Wasser (Donau-Main-Kanal, Weiher) und Bahnlinien: einmal gebaut, immer sichtbar
+  {
+    const Bw = newBuf();
+    const waterRgb = hexRgb(0x2d5570);
+    for (const a of waterPolys) {
+      const contour = a.p.map(([x, z]) => new THREE.Vector2(x, z));
+      const tris = THREE.ShapeUtils.triangulateShape(contour, []);
+      for (const [i, j, k] of tris) addTri(Bw, [a.p[i][0], 0.018, a.p[i][1]], [a.p[j][0], 0.018, a.p[j][1]], [a.p[k][0], 0.018, a.p[k][1]], 0, 1, 0, [[0, 0], [0, 0], [0, 0]], waterRgb);
+    }
+    const ribbonFlat = (p, width, y, rgb) => {
+      for (let i = 1; i < p.length; i++) {
+        const [ax, az] = p[i - 1], [bx, bz] = p[i];
+        const len = Math.hypot(bx - ax, bz - az); if (len < 0.5) continue;
+        const nx = (-(bz - az) / len) * width / 2, nz = ((bx - ax) / len) * width / 2;
+        addQuad(Bw, [ax + nx, y, az + nz], [bx + nx, y, bz + nz], [bx - nx, y, bz - nz], [ax - nx, y, az - nz], 0, 1, 0, [[0, 0], [1, 0], [1, 1], [0, 1]], rgb);
+      }
+    };
+    for (const w of CITY.waters) ribbonFlat(w.p, w.k === 'canal' ? 11 : w.k === 'river' ? 16 : 4, 0.016, waterRgb);
+    const waterMesh = new THREE.Mesh(geomFromBuf(Bw), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.08, metalness: 0.55, envMapIntensity: 1.25 }));
+    waterMesh.receiveShadow = true; scene.add(waterMesh);
+    const Br = newBuf();
+    const railRgb = hexRgb(0x2a2c2f);
+    for (const rp of CITY.rails) ribbonFlat(rp, 3.0, 0.02, railRgb);
+    const railMesh = new THREE.Mesh(geomFromBuf(Br), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, metalness: 0.3 }));
+    railMesh.receiveShadow = true; scene.add(railMesh);
+  }
+  // Lichtkegel der Laternen (nachts sichtbar)
+  const poolMat = new THREE.MeshBasicMaterial({ map: radialTexture(), color: 0xffd49a, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+  {
+    const poolGeo = new THREE.PlaneGeometry(1, 1); poolGeo.rotateX(-Math.PI / 2);
+    const pools = new THREE.InstancedMesh(poolGeo, poolMat, Math.max(1, lampSpots.length));
+    const d = new THREE.Object3D();
+    lampSpots.forEach((p, i) => { d.position.set(p.x, 0.07, p.z); d.scale.set(16, 1, 16); d.updateMatrix(); pools.setMatrixAt(i, d.matrix); });
+    pools.instanceMatrix.needsUpdate = true;
+    pools.frustumCulled = false;
+    scene.add(pools);
+  }
+  const atmo = createAtmosphere(scene, rng);
+  const mats = { lampMat, poolMat, oldMat: wallMat, modernMat: wallMat, shopMat: new THREE.MeshStandardMaterial(), signMat: new THREE.MeshBasicMaterial() };
+
+  // ── Kachel bauen ──
+  function colorOf(pal, b, salt) {
+    const h = Math.abs(Math.round(b.cx * 13 + b.cz * 7 + salt)) % pal.length;
+    return pal[h];
+  }
+  function addBuilding(b, Bw, Br, Bp) {
+    let kind = b.k;
+    if (['Rathaus', 'Rathaus II', 'Rathaus III', 'Rathaus IV', 'Altstadtpassage/ Rathaus III'].includes(b.n)) kind = 'town';
+    const wallPal = WALL_COL[kind] || WALL_COL.house;
+    const roofPal = ROOF_COL[kind] || ROOF_COL.house;
+    const wallRgb = hexRgb(colorOf(wallPal, b, 1));
+    const roofHex = colorOf(roofPal, b, 5);
+    const roofRgb = hexRgb(roofHex);
+    let pts = b.p;
+    if (polyArea(pts) < 0) pts = pts.slice().reverse();
+    let u = 0;
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[i], c = pts[(i + 1) % pts.length];
+      const dx = c[0] - a[0], dz = c[1] - a[1];
+      const len = Math.hypot(dx, dz);
+      if (len < 0.35) continue;
+      // Außennormale bei gegen den Uhrzeigersinn gedrehtem Grundriss
+      const nx = dz / len, nz = -dx / len;
+      const u0 = u / 6.4, u1 = (u + len) / 6.4;
+      const v = b.h / 6.4;
+      addQuad(Bw, [a[0], 0, a[1]], [c[0], 0, c[1]], [c[0], b.h, c[1]], [a[0], b.h, a[1]], nx, 0, nz,
+        [[u0, 0], [u1, 0], [u1, v], [u0, v]], wallRgb);
+      u += len;
+    }
+    if (kind === 'house' || kind === 'church' || kind === 'town' || kind === 'tower') {
+      // Pyramidendach: gibt der Altstadt ihren Ziegeldach-Umriss
+      const rh = Math.max(1.4, Math.min(4.6, 0.26 * Math.sqrt(b.area)));
+      const A = [b.cx, b.h + rh, b.cz];
+      for (let i = 0; i < pts.length; i++) {
+        const a = pts[i], c = pts[(i + 1) % pts.length];
+        addTri(Br, [a[0], b.h, a[1]], [c[0], b.h, c[1]], A, 0, 1, 0, [[0, 0], [1, 0], [0.5, 1]], roofRgb);
+      }
+    } else {
+      const contour = pts.map(([x, z]) => new THREE.Vector2(x, z));
+      const tris = THREE.ShapeUtils.triangulateShape(contour, []);
+      for (const [i, j, k] of tris) {
+        addTri(Br, [pts[i][0], b.h, pts[i][1]], [pts[j][0], b.h, pts[j][1]], [pts[k][0], b.h, pts[k][1]], 0, 1, 0, [[0, 0], [0, 0], [0, 0]], roofRgb);
+      }
+    }

@@ -1,0 +1,32 @@
+name: assemble
+on:
+  push:
+    paths:
+      - 'ship/**'
+permissions:
+  contents: write
+jobs:
+  assemble:
+    if: contains(github.event.head_commit.message, '[assemble]')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Zusammenbauen
+        run: |
+          set -e
+          cat ship/game_src_city-blds-a_js.1 ship/game_src_city-blds-a_js.2 ship/game_src_city-blds-a_js.3 > game/src/city-blds-a.js && echo "game/src/city-blds-a.js"
+          cat ship/game_src_city-blds-b_js.1 ship/game_src_city-blds-b_js.2 ship/game_src_city-blds-b_js.3 > game/src/city-blds-b.js && echo "game/src/city-blds-b.js"
+          cat ship/game_src_world_js.1 ship/game_src_world_js.2 ship/game_src_world_js.3 ship/game_src_world_js.4 ship/game_src_world_js.5 > game/src/world.js && echo "game/src/world.js"
+          cat ship/game_src_main_js.1 ship/game_src_main_js.2 ship/game_src_main_js.3 ship/game_src_main_js.4 ship/game_src_main_js.5 ship/game_src_main_js.6 > game/src/main.js && echo "game/src/main.js"
+          cat ship/game_src_style_css.1 ship/game_src_style_css.2 ship/game_src_style_css.3 > game/src/style.css && echo "game/src/style.css"
+          cat ship/game_index_html.1 ship/game_index_html.2 > game/index.html && echo "game/index.html"
+          cat ship/game_package_json.1 > game/package.json && echo "game/package.json"
+          cat ship/game_scripts_shots_mjs.1 > game/scripts/shots.mjs && echo "game/scripts/shots.mjs"
+          cat ship/tools_build-neumarkt_mjs.1 ship/tools_build-neumarkt_mjs.2 > tools/build-neumarkt.mjs && echo "tools/build-neumarkt.mjs"
+          cat ship/README_md.1 > README.md && echo "README.md"
+          git rm -r -q ship .github/workflows/assemble.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Neumarkt: Welt, Hauptlogik und Werkzeuge zusammengesetzt"
+          git push

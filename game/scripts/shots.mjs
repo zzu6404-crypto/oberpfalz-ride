@@ -23,10 +23,11 @@ try {
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   await page.goto('http://127.0.0.1:4173/?q=high', { waitUntil: 'load', timeout: 90000 });
   await page.waitForFunction(() => window.__game && window.__game.state().frame > 2, null, { timeout: 120000 });
+  // Echte Orte in Neumarkt: Start an der Schützenstraße 8, Altstadt an der Unteren Marktstraße
   const shots = [
-    ['01-abend-altstadt', 'abend', -10, 75, -2.8],
-    ['02-minecraft-tag', 'tag', 204, 10, Math.PI],
-    ['03-nacht-dom', 'nacht', -10, 75, -2.8],
+    ['01-abend-schuetzenstrasse', 'abend', 5.5, 3.1, 2.69],
+    ['02-altstadt-tag', 'tag', -16, -596, 0.25],
+    ['03-nacht-altstadt', 'nacht', -16, -596, 0.25],
   ];
   for (const [name, atmo, x, z, yaw] of shots) {
     await page.evaluate(([atmo, x, z, yaw]) => {

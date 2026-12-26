@@ -1,0 +1,228 @@
+  blending: THREE.NormalBlending, depthWrite: false, sizeAttenuation: true, toneMapped: true,
+});
+const pPoints = new THREE.Points(pGeo, pMat);
+pPoints.frustumCulled = false;
+scene.add(pPoints);
+const parts = Array.from({ length: MAXP }, () => ({ life: 0, max: 1, x: 0, y: -999, z: 0, vx: 0, vy: 0, vz: 0, r: 1, g: 1, b: 1, drag: 0.6, grav: 4 }));
+let pCursor = 0;
+const tmpColor = new THREE.Color();
+function spawnParticle(x, y, z, vx, vy, vz, life, colorHex, grav = 5) {
+  const p = parts[pCursor];
+  pCursor = (pCursor + 1) % MAXP;
+  tmpColor.setHex(colorHex);
+  p.x = x; p.y = y; p.z = z; p.vx = vx; p.vy = vy; p.vz = vz;
+  p.life = life; p.max = life; p.r = tmpColor.r; p.g = tmpColor.g; p.b = tmpColor.b; p.grav = grav;
+}
+function spawnBurst(x, y, z, colorHex, count, power = 6) {
+  for (let i = 0; i < count; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const up = Math.random() * power * 0.9 + 0.5;
+    const sp = power * (0.35 + Math.random() * 0.75);
+    spawnParticle(x, y, z, Math.cos(a) * sp, up, Math.sin(a) * sp, 0.45 + Math.random() * 0.45, colorHex, 7);
+  }
+}
+function updateParticles(dt) {
+  let alive = 0;
+  for (let i = 0; i < MAXP; i++) {
+    const p = parts[i];
+    if (p.life <= 0) { pPos[i * 3 + 1] = -999; pCol[i * 3] = pCol[i * 3 + 1] = pCol[i * 3 + 2] = 0; continue; }
+    alive++;
+    p.life -= dt;
+    p.vy -= p.grav * dt;
+    p.vx *= 1 - 1.6 * dt; p.vz *= 1 - 1.6 * dt;
+    p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
+    if (p.y < 0.05) { p.y = 0.05; p.vy *= -0.35; }
+    const a = Math.max(0, p.life / p.max);
+    pPos[i * 3] = p.x; pPos[i * 3 + 1] = p.y; pPos[i * 3 + 2] = p.z;
+    pCol[i * 3] = p.r * a; pCol[i * 3 + 1] = p.g * a; pCol[i * 3 + 2] = p.b * a;
+  }
+  pGeo.attributes.position.needsUpdate = true;
+  pGeo.attributes.color.needsUpdate = true;
+  return alive;
+}
+
+// ── Auftrags-Markierungen in der Welt ─────────────────────────────────
+function makeRingMarker(radius, color, opacity = 0.8) {
+  const m = new THREE.Mesh(
+    new THREE.RingGeometry(radius * 0.82, radius, 44),
+    new THREE.MeshBasicMaterial({ color, transparent: true, opacity, side: THREE.DoubleSide, depthWrite: false })
+  );
+  m.rotation.x = -Math.PI / 2;
+  m.position.y = 0.09;
+  return m;
+}
+for (const sp of world.missionSpots) {
+  sp.mesh = new THREE.Group();
+  sp.mesh.add(makeRingMarker(5.2, 0xe0a23a, 0.7));
+  const inner = makeRingMarker(2.2, 0xf2c97a, 0.5);
+  sp.mesh.add(inner);
+  sp.mesh.position.set(sp.x, 0.02, sp.z);
+  scene.add(sp.mesh);
+}
+const beacon = new THREE.Group();
+const beam = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.55, 0.55, 90, 14, 1, true),
+  new THREE.MeshBasicMaterial({ color: 0xf2b24a, transparent: true, opacity: 0.18, side: THREE.DoubleSide, depthWrite: false })
+);
+beam.position.y = 45;
+beacon.add(beam);
+const beaconRing = makeRingMarker(4.6, 0xf2c97a, 0.95);
+beacon.add(beaconRing);
+beacon.visible = false;
+scene.add(beacon);
+function updateBeacon() {
+  const m = mission.active;
+  if (m && m.x != null) {
+    beacon.visible = true;
+    beacon.position.set(m.x, 0.02, m.z);
+    beam.material.color.setHex(m.kind === 'race' ? 0x9fc3ff : 0xf2b24a);
+    beaconRing.material.color.setHex(m.kind === 'race' ? 0x9fc3ff : 0xf2c97a);
+  } else {
+    beacon.visible = false;
+  }
+}
+
+// ── Aufträge ──────────────────────────────────────────────────────────
+const mission = { active: null };
+const SPOT_LABEL = { courier: 'Kurierfahrt', race: 'Zeitrennen', speed: 'Tempoblitz' };
+
+function startMission(spot) {
+  const px = player.x, pz = player.z;
+  if (spot.type === 'courier') {
+    const cands = world.deliveryPoints.filter((p) => {
+      const d = Math.hypot(p.x - px, p.z - pz);
+      return d > 190 && d < 760;
+    });
+    const dest = cands[Math.floor(Math.random() * cands.length)] || world.deliveryPoints[0];
+    const dist = Math.hypot(dest.x - px, dest.z - pz);
+    const tl = dist / 13 + 17;
+    mission.active = {
+      spotId: spot.id, kind: 'courier', title: 'Kurierfahrt', obj: 'Paket zum markierten Ziel bringen',
+      x: dest.x, z: dest.z, timeLeft: tl, timeTotal: tl,
+      reward: Math.round(160 + dist * 0.38), xp: Math.round(35 + dist * 0.05),
+    };
+  } else if (spot.type === 'race') {
+    const pts = [];
+    let cx = px, cz = pz;
+    let guard = 0;
+    while (pts.length < 4 && guard++ < 400) {
+      const cand = world.intersections[Math.floor(Math.random() * world.intersections.length)];
+      const d = Math.hypot(cand.x - cx, cand.z - cz);
+      if (d < 110 || d > 330) continue;
+      if (pts.some((p) => Math.hypot(p.x - cand.x, p.z - cand.z) < 95)) continue;
+      pts.push(cand); cx = cand.x; cz = cand.z;
+    }
+    let total = 0; let ax = px, az = pz;
+    for (const p of pts) { total += Math.hypot(p.x - ax, p.z - az); ax = p.x; az = p.z; }
+    const tl = total / 15.5 + 13;
+    mission.active = {
+      spotId: spot.id, kind: 'race', title: 'Zeitrennen', obj: 'Checkpoint 1/4', points: pts, idx: 0,
+      x: pts[0].x, z: pts[0].z, timeLeft: tl, timeTotal: tl,
+      reward: Math.round(260 + total * 0.34), xp: Math.round(55 + total * 0.04),
+    };
+  } else {
+    const target = Math.max(45, Math.round(current.kmh * 0.62));
+    mission.active = {
+      spotId: spot.id, kind: 'speed', title: 'Tempoblitz', obj: `Halte ${target} km/h für 3 Sekunden`,
+      x: null, z: null, speedTarget: target, holdT: 0, timeLeft: 34, timeTotal: 34, reward: 240, xp: 60,
+    };
+  }
+  audio.click();
+  updateBeacon();
+  toast(`${mission.active.title} gestartet`, 'gold');
+  $('mission').classList.remove('hidden');
+  updateMissionHud();
+}
+function completeMission() {
+  const m = mission.active;
+  if (!m) return;
+  const reward = Math.round(m.reward * rewardMult());
+  save.credits += reward;
+  const before = levelOf(save.xp);
+  save.xp += m.xp;
+  const after = levelOf(save.xp);
+  persist();
+  cooldownUntil.set(m.spotId, time + 22);
+  spawnBurst(player.x, 1.2, player.z, 0xffd166, 40, 9);
+  audio.success();
+  toast(`${m.title} geschafft · +${reward} ¢ · +${m.xp} Ruf`, 'gold', 3200);
+  if (after > before) {
+    save.credits += 200;
+    persist();
+    audio.levelUp();
+    toast(`Rufstufe ${after} erreicht · Bonus +200 ¢`, 'gold', 3600);
+  }
+  mission.active = null;
+  updateBeacon();
+  $('mission').classList.add('hidden');
+  updateStats();
+}
+function failMission() {
+  const m = mission.active;
+  if (!m) return;
+  cooldownUntil.set(m.spotId, time + 14);
+  audio.fail();
+  toast(`${m.title} gescheitert – Zeit abgelaufen`, 'warn', 3000);
+  mission.active = null;
+  updateBeacon();
+  $('mission').classList.add('hidden');
+}
+function updateMissions(dt) {
+  const m = mission.active;
+  if (!m) {
+    // Prompt an der nächsten Auftragsstelle
+    let near = null, best = 8.5;
+    for (const sp of world.missionSpots) {
+      if ((cooldownUntil.get(sp.id) || 0) > time) continue;
+      const d = Math.hypot(sp.x - player.x, sp.z - player.z);
+      if (d < best) { best = d; near = sp; }
+    }
+    pendingSpot = near;
+    return;
+  }
+  pendingSpot = null;
+  m.timeLeft -= dt;
+  if (m.timeLeft <= 0) { failMission(); return; }
+  if (m.kind === 'courier' || m.kind === 'race') {
+    const d = Math.hypot(player.x - m.x, player.z - m.z);
+    const radius = m.kind === 'courier' ? 5.8 : 8.8;
+    if (d < radius) {
+      if (m.kind === 'courier') {
+        completeMission();
+      } else {
+        spawnBurst(m.x, 1.2, m.z, 0x9fc3ff, 24, 8);
+        m.idx++;
+        if (m.idx >= m.points.length) {
+          completeMission();
+        } else {
+          m.x = m.points[m.idx].x; m.z = m.points[m.idx].z;
+          m.obj = `Checkpoint ${m.idx + 1}/${m.points.length}`;
+          audio.pickup();
+          toast(`Checkpoint ${m.idx}/${m.points.length}`, 'good', 1400);
+          updateBeacon();
+        }
+      }
+    }
+  } else if (m.kind === 'speed') {
+    const kmh = displayKmh(player.speed);
+    if (kmh >= m.speedTarget && player.grounded) {
+      m.holdT += dt;
+      if (m.holdT >= 3) completeMission();
+    } else {
+      m.holdT = Math.max(0, m.holdT - dt * 2);
+    }
+  }
+}
+function updateMissionHud() {
+  const m = mission.active;
+  if (!m) return;
+  $('mTitle').textContent = m.title;
+  let obj = m.obj;
+  if (m.kind === 'speed') {
+    obj = `${m.obj} (${displayKmh(player.speed).toFixed(0)} / ${m.speedTarget} km/h · ${Math.max(0, 3 - m.holdT).toFixed(1)} s)`;
+  }
+  $('mObj').textContent = obj;
+  const tl = Math.max(0, m.timeLeft);
+  $('mTime').textContent = `${Math.floor(tl / 60)}:${String(Math.floor(tl % 60)).padStart(2, '0')}`;
+  $('mTimeBar').style.width = `${Math.max(0, Math.min(100, (m.timeLeft / m.timeTotal) * 100))}%`;
+  if (m.x != null) {

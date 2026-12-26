@@ -1,7 +1,7 @@
 {
   "name": "oberpfalz-ride",
   "version": "2.0.0",
-  "description": "Oberpfalz Ride – Open-World-3D-Spiel mit E-Rollern und Motorrädern (three.js)",
+  "description": "Oberpfalz Ride – Open-World-3D-Spiel in Neumarkt i.d.OPf. mit E-Rollern und Motorrädern (three.js)",
   "private": true,
   "type": "module",
   "scripts": {

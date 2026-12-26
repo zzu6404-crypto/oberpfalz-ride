@@ -1,1 +1,2 @@
-// Oberpfalz Ride – Jolt Physics (Block C #22). Siehe physics.js im Repo fuer den vollen Code.
+// Oberpfalz Ride – Jolt Physics (Block C #22). Platzhalter, voller Inhalt folgt in einem eigenen Commit.
+export function createPhysics() { return { ready: false, error: 'Platzhalter' }; }

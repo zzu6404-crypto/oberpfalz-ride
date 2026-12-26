@@ -34,9 +34,10 @@ Alles ist aus Code erzeugt: Modelle, Texturen, Himmel, Licht und Ton. Es gibt ke
 | **Stadt** | 5 Viertel: Regensburg Altstadt, Weiden, Amberg, Naabpark, Donau-Hafen, dazu das Stadtviertel. Regensburger Dom mit zwei Türmen und Turmuhren, Brücken, Hügel am Horizont. |
 | **Minecraft-Oberpfalz** | Ein ganzes Dorf aus Blöcken im Osten der Altstadt: Häuser aus Holz und Bruchstein, Kirche mit Turm, Block-Bäume, Teich und Schild. Als eigene Hommage, ohne Verbindung zu Mojang oder Build the Earth. |
 | **Licht** | Drei Stimmungen mit Taste <kbd>N</kbd>: Abend (Goldene Stunde), Mittag, Nacht. Eigener Himmel, Wolken, Sonne, Schatten, Umgebungskarte und Laternenlicht. |
-| **Aufträge** | Kurierfahrt, Zeitrennen mit 4 Checkpoints, Tempoblitz. 6 Auftragsorte an Kreuzungen, 42 Energiezellen, 6 Rampen mit Sprungbonus. |
-| **Garage** | 45 Fahrzeuge ansehen, kaufen und wählen. Guthaben und Rufstufe steigen mit Aufträgen, Zellen und Sprüngen. |
-| **Fahren** | Arcade-Physik mit 120 Schritten pro Sekunde: Drift mit <kbd>Leertaste</kbd>, Boost mit <kbd>Shift</kbd>, Schräglage, Sprünge, Kollision mit Gebäuden und Verkehr. |
+| **Aufträge** | Kurierfahrt, Zeitrennen mit 4 Checkpoints, Tempoblitz. 6 Auftragsorte an Kreuzungen, 42 Energiezellen, 6 Rampen mit Sprungbonus. Jede Rufstufe bringt 12 % mehr Guthaben für Aufträge, Zellen und Sprünge. |
+| **Garage** | 45 Fahrzeuge ansehen, kaufen und wählen. Guthaben und Rufstufe steigen mit Aufträgen, Zellen und Sprüngen. Ein Hinweis im HUD zeigt das nächste fehlende Fahrzeug und wie viel Guthaben noch fehlt. |
+| **Fahren** | Arcade-Physik mit 120 Schritten pro Sekunde: Drift mit <kbd>Leertaste</kbd>, Boost mit <kbd>Shift</kbd>, Schräglage, Sprünge, Kollision mit Gebäuden und Verkehr. Die Bremse bringt den Wagen zuerst zum Stand; rückwärts geht es erst nach kurzem Halten. Gras und Gehwege bremsen stärker als Asphalt. |
+| **Touch** | Touch-Steuerung für Handy und APK: links zwei Pfeile zum Lenken, rechts Gas, Bremse, Boost und Drift, unten Auftrag, Garage und Kamera. Der Auftragsknopf im HUD startet einen Auftrag per Tipp. |
 | **Ton** | Motor, Wind, Hupe, Crash und Musik aus der Web Audio API. |
 | **Speichern** | Guthaben, Garage und Zellen bleiben im localStorage erhalten. |
 | **Android** | Die APK baut GitHub Actions bei jedem Release mit Capacitor 7. |
@@ -112,4 +113,4 @@ docs/                   Banner und Screenshots
 - Die Fahrzeugmodelle sind stilisierte Nachbauten aus Grundkörpern, keine CAD-Daten. Markennamen und technische Daten dienen nur der Beschreibung.
 - „Minecraft-Oberpfalz" ist ein eigenes Voxel-Viertel als Hommage. Es steht in keiner Verbindung zu Mojang, Microsoft oder dem Projekt Build the Earth.
 - Die APK ist nicht im Play Store. Sie ist eine Debug-Version ohne eigene Signatur.
-- Ton, echte Bildrate auf einem Handy und Touch-Steuerung wurden nicht auf einem Gerät geprüft.
+- Touch-Steuerung ist eingebaut und wurde im Browser mit simulierten Touch-Events geprüft. Auf einem echten Handy wurden Ton, echte Bildrate und Touch-Steuerung nicht geprüft.

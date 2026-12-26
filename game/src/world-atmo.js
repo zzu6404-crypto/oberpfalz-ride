@@ -45,7 +45,7 @@ export function createAtmosphere(scene, rng) {
         vec3 sky = mix(horizonColor, topColor, pow(h, 0.52));
         vec3 col = mix(sky, groundColor, clamp(-d.y * 5.0, 0.0, 1.0));
         float sd = max(dot(d, normalize(sunDir)), 0.0);
-        col += sunColor * (pow(sd, 700.0) * 4.5 + pow(sd, 24.0) * 0.28 + pow(sd, 4.0) * 0.1);
+        col += sunColor * (pow(sd, 700.0) * 4.5 + pow(sd, 24.0) * 0.18 + pow(sd, 4.0) * 0.05);
         gl_FragColor = vec4(col, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -119,19 +119,19 @@ export function createAtmosphere(scene, rng) {
     abend: {
       top: 0x2f5f9e, horizon: 0xf0b47c, ground: 0x5c5248, sunColor: 0xffc27a, sunDir: new THREE.Vector3(-0.62, 0.3, -0.72).normalize(),
       sunIntensity: 3.1, hemiSky: 0xffd7b4, hemiGround: 0x6b5a4c, hemiIntensity: 0.75, ambient: 0.08, exposure: 0.92, envInt: 0.5,
-      fog: 0xe6bf9c, fogDensity: 0.00105, bloom: 0.1, lamp: 1.0, lampPool: 0.1, win: 0.55, cloud: 0xffd6b4, cloudOp: 0.85, sprite: 0xffd49a, sunScale: 105,
+      fog: 0xe6bf9c, fogDensity: 0.00105, bloom: 0.1, lamp: 1.0, lampPool: 0.1, win: 0.55, cloud: 0xffd6b4, cloudOp: 0.85, sprite: 0xffd49a, sunScale: 58,
       envTop: '#3a6fb0', envHorizon: '#f4c08a', envGround: '#5a5044', envSun: 'rgba(255,214,150,0.95)', sign: 0.95,
     },
     tag: {
       top: 0x2a6cc4, horizon: 0xbcd6ee, ground: 0x7a8278, sunColor: 0xfff2dc, sunDir: new THREE.Vector3(0.35, 0.82, 0.45).normalize(),
       sunIntensity: 3.4, hemiSky: 0xcfe3ff, hemiGround: 0x8a8578, hemiIntensity: 0.95, ambient: 0.1, exposure: 0.84, envInt: 0.62,
-      fog: 0xc6d9ea, fogDensity: 0.0008, bloom: 0.02, lamp: 0.0, lampPool: 0, win: 0.06, cloud: 0xffffff, cloudOp: 0.9, sprite: 0xfff6e0, sunScale: 90,
+      fog: 0xc6d9ea, fogDensity: 0.0008, bloom: 0.02, lamp: 0.0, lampPool: 0, win: 0.06, cloud: 0xffffff, cloudOp: 0.9, sprite: 0xfff6e0, sunScale: 48,
       envTop: '#2f74cc', envHorizon: '#c4dcf0', envGround: '#7a7a6c', envSun: 'rgba(255,250,235,1)', sign: 0.92,
     },
     nacht: {
       top: 0x0a1428, horizon: 0x22324e, ground: 0x101319, sunColor: 0xbccdf5, sunDir: new THREE.Vector3(-0.4, 0.55, 0.55).normalize(),
       sunIntensity: 0.55, hemiSky: 0x33456e, hemiGround: 0x1a1c24, hemiIntensity: 0.42, ambient: 0.05, exposure: 1.02, envInt: 0.32,
-      fog: 0x18233a, fogDensity: 0.0014, bloom: 0.22, lamp: 2.6, lampPool: 0.32, win: 1.15, cloud: 0x323e58, cloudOp: 0.42, sprite: 0xcfdcff, sunScale: 80,
+      fog: 0x18233a, fogDensity: 0.0014, bloom: 0.22, lamp: 2.6, lampPool: 0.32, win: 1.15, cloud: 0x323e58, cloudOp: 0.42, sprite: 0xcfdcff, sunScale: 42,
       envTop: '#0c1830', envHorizon: '#243450', envGround: '#12141a', envSun: 'rgba(190,210,255,0.8)', sign: 1.0,
     },
   };
@@ -164,7 +164,7 @@ export function createAtmosphere(scene, rng) {
     sunSprite.material.color.set(cfg.sprite);
     sunSprite.scale.setScalar(cfg.sunScale);
     sunSprite.position.copy(cfg.sunDir).multiplyScalar(1400);
-    sunSprite.material.opacity = mode === 'nacht' ? 0.5 : 0.85;
+    sunSprite.material.opacity = mode === 'nacht' ? 0.4 : 0.72;
     for (const c of clouds) { c.material.color.set(cfg.cloud); c.material.opacity = cfg.cloudOp; }
     // Laternen & Fenster
     mats.lampMat.emissiveIntensity = cfg.lamp;

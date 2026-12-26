@@ -195,7 +195,19 @@ export function createUI(env) {
   $('btnReduce').addEventListener('click', () => { reduceFx = !reduceFx; if (reduceFx) player.trauma = 0; audio.click(); syncSettingsUi(); });
   $('btnSound').addEventListener('click', () => setMuted(!audio.muted));
   $('btnMusic').addEventListener('click', () => { musicOn = !musicOn; audio.init(); audio.setMusic(musicOn); audio.click(); syncSettingsUi(); });
+  let wipeTimer = 0;
   $('btnWipe').addEventListener('click', () => {
+    const btn = $('btnWipe');
+    if (btn.dataset.armed !== '1') {
+      btn.dataset.armed = '1';
+      btn.textContent = 'Wirklich löschen? Nochmal tippen';
+      clearTimeout(wipeTimer);
+      wipeTimer = setTimeout(() => { btn.dataset.armed = ''; btn.textContent = 'Spielstand löschen'; }, 3200);
+      return;
+    }
+    clearTimeout(wipeTimer);
+    btn.dataset.armed = '';
+    btn.textContent = 'Spielstand löschen';
     try { localStorage.removeItem(SAVE_KEY); } catch { /* egal */ }
     env.setSave(structuredClone(DEFAULT_SAVE));
     for (const p of world.pickups) { p.collected = false; p.mesh.visible = true; }

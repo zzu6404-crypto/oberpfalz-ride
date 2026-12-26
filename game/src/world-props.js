@@ -146,16 +146,16 @@ export function buildMarkings(scene, GRID, ROAD_CENTERS, roadCoord) {
   for (const g of markGeos) g.dispose();
 }
 
-// Bäume: Stamm + 3 Laubkugeln pro Baum
+// Bäume: Stamm + 5 Laubkugeln pro Baum
 export function buildTrees(scene, treeSpots, rng, TREE_GREENS) {
   if (!treeSpots.length) return;
-  const trunkGeo = new THREE.CylinderGeometry(0.16, 0.28, 3.0, 7);
-  trunkGeo.translate(0, 1.5, 0);
+  const trunkGeo = new THREE.CylinderGeometry(0.13, 0.24, 3.6, 8);
+  trunkGeo.translate(0, 1.8, 0);
   const trunkMat = new THREE.MeshStandardMaterial({ color: 0x4a3828, roughness: 0.95 });
   const leafGeo = new THREE.IcosahedronGeometry(1, 1);
   const leafMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, metalness: 0, flatShading: true, envMapIntensity: 0.2 });
   const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, treeSpots.length);
-  const leaves = new THREE.InstancedMesh(leafGeo, leafMat, treeSpots.length * 3);
+  const leaves = new THREE.InstancedMesh(leafGeo, leafMat, treeSpots.length * 5);
   trunks.castShadow = true; leaves.castShadow = true;
   const d = new THREE.Object3D();
   const c = new THREE.Color();
@@ -163,16 +163,16 @@ export function buildTrees(scene, treeSpots, rng, TREE_GREENS) {
     d.position.set(t.x, 0.02, t.z); d.rotation.set(0, 0, 0); d.scale.set(t.s, t.s, t.s); d.updateMatrix();
     trunks.setMatrixAt(i, d.matrix);
     const base = TREE_GREENS[Math.floor(rng() * TREE_GREENS.length)];
-    const blobs = [[0, 3.6, 0, 1.9, 1.5, 1.9], [0.9, 3.0, 0.4, 1.25, 1.0, 1.25], [-0.8, 3.1, -0.5, 1.2, 1.0, 1.2]];
-    for (let b = 0; b < 3; b++) {
+    const blobs = [[0, 4.6, 0, 1.7, 1.25, 1.7], [1.0, 3.7, 0.4, 1.1, 0.85, 1.1], [-0.9, 3.9, -0.5, 1.05, 0.8, 1.05], [0.2, 3.1, -0.9, 1.0, 0.8, 1.0], [-0.3, 5.3, 0.2, 0.95, 0.8, 0.95]];
+    for (let b = 0; b < 5; b++) {
       const [ox, oy, oz, sx, sy, sz] = blobs[b];
       d.position.set(t.x + ox * t.s, oy * t.s, t.z + oz * t.s);
       d.rotation.set(0, t.x + b, 0);
       d.scale.set(sx * t.s, sy * t.s, sz * t.s);
       d.updateMatrix();
-      leaves.setMatrixAt(i * 3 + b, d.matrix);
-      c.setHex(base).offsetHSL(0, 0, (b - 1) * 0.02);
-      leaves.setColorAt(i * 3 + b, c);
+      leaves.setMatrixAt(i * 5 + b, d.matrix);
+      c.setHex(base).offsetHSL(-0.01 + rng() * 0.02, -0.04 + rng() * 0.06, (b - 2) * 0.015);
+      leaves.setColorAt(i * 5 + b, c);
     }
   });
   trunks.frustumCulled = false; leaves.frustumCulled = false;

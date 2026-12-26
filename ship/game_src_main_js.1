@@ -1,0 +1,173 @@
+// OBERPFALZ RIDE – Hauptschleife: Renderer, Physik, Kamera, Aufträge, HUD, Garage.
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { VEHICLES, VEHICLE_BY_ID, CLASS_LABEL, STYLE_LABEL, physicsOf, displayKmh } from './vehicles.js';
+import { createWorld, LIMIT, geoAt } from './world.js';
+import { addressAt, formatAddress } from './streets.js';
+import { drawCityMap } from './map-draw.js';
+import { buildVehicle, disposeVehicle, radialTexture } from './models.js';
+import { GameAudio } from './audio.js';
+import { createUI } from './ui.js';
+
+const $ = (id) => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+
+// ── Renderer ──────────────────────────────────────────────────────────
+const canvas = $('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.4));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 0.92;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xf0b47c);
+scene.fog = new THREE.FogExp2(0xe6bf9c, 0.00105);
+
+const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.15, 2600);
+
+// Himmel, Sonne, Wolken und Umgebungskarte baut world.js (setAtmosphere).
+
+// ── Licht ─────────────────────────────────────────────────────────────
+const hemi = new THREE.HemisphereLight(0xffd7b4, 0x6b5a4c, 0.75);
+scene.add(hemi);
+const ambient = new THREE.AmbientLight(0xffffff, 0.08);
+scene.add(ambient);
+const sun = new THREE.DirectionalLight(0xffc27a, 3.1);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.near = 10;
+sun.shadow.camera.far = 420;
+sun.shadow.camera.left = -95; sun.shadow.camera.right = 95;
+sun.shadow.camera.top = 95; sun.shadow.camera.bottom = -95;
+sun.shadow.bias = -0.0004;
+sun.shadow.normalBias = 0.05;
+scene.add(sun);
+scene.add(sun.target);
+// Scheinwerfer des Fahrers
+const headLight = new THREE.SpotLight(0xfff2dd, 16, 70, 0.5, 0.65, 1.4);
+headLight.castShadow = false;
+scene.add(headLight);
+scene.add(headLight.target);
+
+// ── Post-Processing: Bloom + ACES ─────────────────────────────────────
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.62, 0.42, 0.7);
+composer.addPass(bloom);
+composer.addPass(new OutputPass());
+
+// ── Welt ──────────────────────────────────────────────────────────────
+const world = createWorld(scene);
+const atmoRefs = { scene, renderer, sun, hemi, bloom, ambient, headLight };
+const ATMO_MODES = ['abend', 'tag', 'nacht'];
+const ATMO_LABEL = { abend: 'Abend', tag: 'Mittag', nacht: 'Nacht' };
+let atmoIndex = Math.max(0, ATMO_MODES.indexOf(params.get('atmo') || 'abend'));
+world.setAtmosphere(ATMO_MODES[atmoIndex], atmoRefs);
+
+// ── Audio ─────────────────────────────────────────────────────────────
+const audio = new GameAudio();
+
+// ── Spielstand ────────────────────────────────────────────────────────
+const SAVE_KEY = 'oberpfalzride.save.v1';
+const DEFAULT_SAVE = { credits: 800, xp: 0, owned: ['xiaomi-4-pro', 'yamaha-mt-09'], selected: 'yamaha-mt-09', collected: [] };
+let save = loadSave();
+function loadSave() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return structuredClone(DEFAULT_SAVE);
+    const s = JSON.parse(raw);
+    const merged = { ...structuredClone(DEFAULT_SAVE), ...s };
+    if (!Array.isArray(merged.owned) || !merged.owned.length) merged.owned = [...DEFAULT_SAVE.owned];
+    merged.owned = merged.owned.filter((id) => VEHICLE_BY_ID[id]);
+    for (const id of DEFAULT_SAVE.owned) if (!merged.owned.includes(id)) merged.owned.push(id);
+    if (!merged.owned.includes(merged.selected)) merged.selected = merged.owned[0];
+    if (!Array.isArray(merged.collected)) merged.collected = [];
+    return merged;
+  } catch {
+    return structuredClone(DEFAULT_SAVE);
+  }
+}
+function persist() {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch { /* Speicher voll/gesperrt */ }
+}
+for (const p of world.pickups) if (save.collected.includes(p.id)) { p.collected = true; p.mesh.visible = false; }
+
+const levelOf = (xp) => 1 + Math.floor(Math.sqrt(Math.max(0, xp) / 150));
+// Rufstufe bringt mehr Guthaben: +12 % je Stufe
+const rewardMult = () => 1 + 0.12 * (levelOf(save.xp) - 1);
+
+// ── Spielerzustand ────────────────────────────────────────────────────
+// Start: Schützenstraße 8 in Neumarkt i.d.OPf. (Hausnummer aus OpenStreetMap, Fahrbahn direkt davor)
+// Blick nach Norden zur Altstadt, entlang der Schützenstraße.
+const SPAWN_ROAD = world.nearestRoadPoint(0, 0);
+const SPAWN_DIR = SPAWN_ROAD.dz > 0 ? [-SPAWN_ROAD.dx, -SPAWN_ROAD.dz] : [SPAWN_ROAD.dx, SPAWN_ROAD.dz];
+const SPAWN = { x: SPAWN_ROAD.x, z: SPAWN_ROAD.z, yaw: Math.atan2(SPAWN_DIR[0], SPAWN_DIR[1]) };
+const player = {
+  x: SPAWN.x, z: SPAWN.z, yaw: SPAWN.yaw, vx: 0, vz: 0, y: 0, vy: 0,
+  steer: 0, lean: 0, pitch: 0, grounded: true, airTime: 0,
+  energy: 100, trauma: 0, slip: 0, vLong: 0, vLat: 0, speed: 0, boosting: false, brakeHold: 0,
+};
+
+let mode = 'title';
+let current = null;
+let model = null;
+let camMode = 0;
+let hitstopT = 0;
+let crashCooldown = 0;
+let time = 0;
+let frameCount = 0;
+let lastDistrict = '';
+let lastAddress = '';
+let boostWasActive = false;
+const cooldownUntil = new Map();
+
+const CAM_MODES = [
+  { name: 'Nah', dist: 5.9, height: 2.15, lookUp: 1.2, lookAhead: 4.5 },
+  { name: 'Weit', dist: 9.6, height: 4.0, lookUp: 1.3, lookAhead: 5.5 },
+  { name: 'Helm', dist: 0, height: 1.66, lookUp: 1.45, lookAhead: 12 },
+];
+const camState = { x: SPAWN.x, y: 2.4, z: SPAWN.z + 6.5, lx: SPAWN.x, ly: 1.2, lz: SPAWN.z, fov: 62 };
+
+// Kontaktschatten unter dem Fahrzeug (auch ohne Echtzeitschatten)
+const contactShadow = new THREE.Mesh(
+  new THREE.PlaneGeometry(1, 1),
+  new THREE.MeshBasicMaterial({ map: radialTexture(), color: 0x000000, transparent: true, opacity: 0.45, depthWrite: false })
+);
+contactShadow.rotation.x = -Math.PI / 2;
+contactShadow.renderOrder = 1;
+scene.add(contactShadow);
+
+// ── Fahrzeug ausrüsten ────────────────────────────────────────────────
+function equipVehicle(id, silent = false) {
+  const v = VEHICLE_BY_ID[id];
+  if (!v) return;
+  if (model) { scene.remove(model.group); disposeVehicle(model); }
+  model = buildVehicle(v);
+  scene.add(model.group);
+  current = v;
+  save.selected = id;
+  persist();
+  audio.setEngineKind(v.type === 'scooter' ? 'scooter' : v.style === 'electric' ? 'electric' : 'moto');
+  $('vehLabel').textContent = `${v.brand} ${v.name.replace(v.brand + ' ', '')}`;
+  updateModel(0);
+  if (!silent) toast(`${v.name} bereit`, '', 1600);
+}
+equipVehicle(save.selected, true);
+
+// ── Partikel ──────────────────────────────────────────────────────────
+const MAXP = 520;
+const pGeo = new THREE.BufferGeometry();
+const pPos = new Float32Array(MAXP * 3);
+const pCol = new Float32Array(MAXP * 3);
+for (let i = 0; i < MAXP; i++) pPos[i * 3 + 1] = -999;
+pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+pGeo.setAttribute('color', new THREE.BufferAttribute(pCol, 3));
+const pMat = new THREE.PointsMaterial({
+  size: 0.32, map: radialTexture(), vertexColors: true, transparent: true, opacity: 0.8,

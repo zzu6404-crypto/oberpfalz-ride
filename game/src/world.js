@@ -33,6 +33,7 @@ export function createWorld(scene, opts = {}) {
   const rampDefs = [];
   const boxColliders = [];
   const landmarks = { dom: null };
+  const blocks = [];
   const keyOf = (bi, bj) => `${bi},${bj}`;
 
   function addCollider(bi, bj, minX, maxX, minZ, maxZ) {
@@ -163,6 +164,9 @@ export function createWorld(scene, opts = {}) {
       const isMc = bi === 9 && bj === 6; // Minecraft-Oberpfalz-Viertel
       const isWeiden = district === 'Weiden';
       const isPark = !isHarbor && !isPlaza && !isMc && (district === 'Naabpark' ? rng() < 0.6 : rng() < 0.05);
+      const kind = isMc ? 'mc' : isPlaza ? 'plaza' : isPark ? 'park' : isHarbor ? 'harbor' : isWeiden ? 'weiden'
+        : (district === 'Regensburg Altstadt' || district === 'Amberg') ? 'old' : district === 'Naabpark' ? 'naab' : 'city';
+      blocks.push({ bi, bj, cx, cz, kind });
 
       // Bodenplatte
       const padGeo = new THREE.BoxGeometry(72, 0.1, 72);
@@ -382,6 +386,7 @@ export function createWorld(scene, opts = {}) {
     const x = axis === 'x' ? t : road + off;
     const z = axis === 'x' ? road + off : t;
     if (Math.abs(x) > 610 || Math.abs(z) > 600) continue;
+    if (Math.hypot(x - 8.5, z - 62) < 30) continue; // nicht direkt am Start (Schützenstraße 8)
     if (pickupPositions.some((p) => Math.hypot(p.x - x, p.z - z) < 40)) continue;
     pickupPositions.push({ x, z });
   }
@@ -441,7 +446,7 @@ export function createWorld(scene, opts = {}) {
 
   const api = {
     colliders, getColliders, getBoxColliders, cars, pickups, ramps: rampDefs,
-    missionSpots, deliveryPoints, intersections, landmarks,
+    missionSpots, deliveryPoints, intersections, landmarks, blocks,
     roadCenters: ROAD_CENTERS, update, setAtmosphere, districtOf,
     sunOffset: new THREE.Vector3(0, 140, 0), sunDir: new THREE.Vector3(0, 1, 0), baseBloom: 0.1, mode: 'abend',
   };

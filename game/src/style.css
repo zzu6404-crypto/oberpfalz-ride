@@ -197,7 +197,7 @@ button:focus-visible, .tab:focus-visible { outline: 2px solid var(--accent); out
 
 /* Nächstes Fahrzeug als Ziel */
 .next-goal {
-  position: absolute; right: 24px; top: 78px; max-width: 320px; padding: 6px 12px; text-align: right;
+  position: absolute; right: 24px; top: 78px; max-width: 440px; padding: 6px 12px; text-align: right; white-space: nowrap;
   background: var(--panel); border: 1px solid var(--line); border-radius: 10px; backdrop-filter: blur(8px);
   font-size: 12px; font-weight: 500; color: #d6d4ce; font-variant-numeric: tabular-nums;
 }

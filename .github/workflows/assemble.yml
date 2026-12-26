@@ -21,8 +21,8 @@ jobs:
       - name: Quellen holen und pruefen
         run: |
           set -e
-          curl -fsSL --retry 4 --retry-delay 5 -o /tmp/ride3.tgz "https://filebin.net/obr3x7k2q9/src3.tgz"
-          echo "d902cc07a497b316e986396eba4b7b4210d2ef193b6cfb9c7d918c18f0151f42  /tmp/ride3.tgz" | sha256sum -c -
+          curl -fsSL --retry 4 --retry-delay 5 -o /tmp/ride3.tgz "https://filebin.net/obr3x7k2q9/src4.tgz"
+          echo "c386edb8d9957f026733596eff0f2f13764fe764c14a19f225edf34413ac2043  /tmp/ride3.tgz" | sha256sum -c -
           tar -xzf /tmp/ride3.tgz -C .
       - name: Echte Haeuser aus LoD2 und DOP20 bauen
         run: node tools/build-lod2.mjs

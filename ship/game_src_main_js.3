@@ -1,0 +1,222 @@
+    const d = Math.round(Math.hypot(player.x - m.x, player.z - m.z));
+    $('mDist').textContent = `Entfernung: ${d} m`;
+  } else {
+    $('mDist').textContent = `Belohnung: ${m.reward} ¢`;
+  }
+}
+let pendingSpot = null;
+
+// ── Eingabe ───────────────────────────────────────────────────────────
+const keys = new Set();
+function handleKeyPress(code) {
+  if (code === 'Escape') {
+    if (mapOpen) closeMap();
+    else if (!garageEl.classList.contains('hidden')) ui.closeGarage();
+    else if (!helpEl.classList.contains('hidden')) ui.closeHelp();
+    else if (!pauseEl.classList.contains('hidden')) ui.resumeGame();
+    else if (mode === 'playing') ui.openPause();
+    return;
+  }
+  if (mode === 'title') {
+    if (code === 'Enter' || code === 'Space') ui.startGame();
+    return;
+  }
+  if (mapOpen) {
+    if (code === 'KeyK' || code === 'Tab') closeMap();
+    return;
+  }
+  if (!helpEl.classList.contains('hidden')) return;
+  if (!garageEl.classList.contains('hidden')) {
+    if (code === 'KeyV' || code === 'KeyG') ui.closeGarage();
+    return;
+  }
+  if (mode !== 'playing') {
+    if (code === 'KeyV' || code === 'Enter') {
+      if (!pauseEl.classList.contains('hidden') && code === 'Enter') ui.resumeGame();
+    }
+    return;
+  }
+  if (code === 'KeyE') tryInteract();
+  else if (code === 'KeyV' || code === 'KeyG') ui.openGarage('playing');
+  else if (code === 'KeyC') {
+    camMode = (camMode + 1) % CAM_MODES.length;
+    toast(`Kamera: ${CAM_MODES[camMode].name}`, '', 1200);
+  } else if (code === 'KeyK' || code === 'Tab') {
+    openMap();
+  } else if (code === 'KeyN') {
+    atmoIndex = (atmoIndex + 1) % ATMO_MODES.length;
+    world.setAtmosphere(ATMO_MODES[atmoIndex], atmoRefs);
+    toast(`Licht: ${ATMO_LABEL[ATMO_MODES[atmoIndex]]}`, '', 1400);
+  } else if (code === 'KeyR') {
+    resetToRoad();
+  } else if (code === 'KeyH') {
+    audio.horn();
+  } else if (code === 'KeyM') {
+    ui.setMuted(!audio.muted);
+  } else if (code === 'KeyP') {
+    ui.openPause();
+  }
+}
+window.addEventListener('keydown', (e) => {
+  const code = e.code;
+  if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Tab'].includes(code)) e.preventDefault();
+  if (e.repeat) return;
+  keys.add(code);
+  handleKeyPress(code);
+});
+window.addEventListener('keyup', (e) => keys.delete(e.code));
+window.addEventListener('blur', () => keys.clear());
+document.addEventListener('visibilitychange', () => { if (document.hidden) keys.clear(); });
+
+// ── Touch-Steuerung (Handy / APK) ─────────────────────────────────────
+if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) {
+  document.documentElement.classList.add('is-touch');
+}
+function bindTouch() {
+  const root = $('touch');
+  if (!root) return;
+  root.querySelectorAll('[data-key]').forEach((btn) => {
+    const code = btn.dataset.key;
+    const down = (e) => {
+      e.preventDefault();
+      try { btn.setPointerCapture(e.pointerId); } catch { /* egal */ }
+      keys.add(code);
+      btn.classList.add('down');
+    };
+    const up = () => { keys.delete(code); btn.classList.remove('down'); };
+    btn.addEventListener('pointerdown', down);
+    btn.addEventListener('pointerup', up);
+    btn.addEventListener('pointercancel', up);
+    btn.addEventListener('lostpointercapture', up);
+    btn.addEventListener('contextmenu', (e) => e.preventDefault());
+  });
+  root.querySelectorAll('[data-tap]').forEach((btn) => {
+    btn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      if (mode === 'playing') handleKeyPress(btn.dataset.tap);
+      btn.classList.add('down');
+    });
+    const up = () => btn.classList.remove('down');
+    btn.addEventListener('pointerup', up);
+    btn.addEventListener('pointercancel', up);
+    btn.addEventListener('pointerleave', up);
+  });
+  const pr = $('prompt');
+  if (pr) pr.addEventListener('pointerdown', (e) => { e.preventDefault(); if (mode === 'playing') handleKeyPress('KeyE'); });
+}
+bindTouch();
+
+function tryInteract() {
+  if (pendingSpot) startMission(pendingSpot);
+}
+function resetToRoad() {
+  const p = world.nearestRoadPoint(player.x, player.z);
+  player.x = p.x; player.z = p.z;
+  player.vx = player.vz = 0; player.y = 0; player.vy = 0; player.grounded = true;
+  player.energy = Math.max(player.energy, 35);
+  toast('Zurück auf die Straße', '', 1200);
+}
+
+// ── Physik (fester Schritt 1/120) ─────────────────────────────────────
+function onCrash(impact, isCar = false) {
+  if (crashCooldown > 0) return;
+  crashCooldown = 0.28;
+  const power = Math.min(1, impact / 18);
+  player.trauma = Math.min(1, player.trauma + 0.35 + power * 0.4);
+  hitstopT = Math.max(hitstopT, 0.035 + power * 0.04);
+  audio.crash(0.5 + power * 0.6);
+  if (isCar) audio.horn();
+  for (let i = 0; i < 10 + power * 18; i++) {
+    spawnParticle(player.x, player.y + 0.6, player.z, (Math.random() - 0.5) * 9, Math.random() * 5, (Math.random() - 0.5) * 9, 0.35 + Math.random() * 0.3, 0xffb347, 9);
+  }
+}
+function onLand(impact, airTime) {
+  if (impact > 2.2) {
+    player.trauma = Math.min(1, player.trauma + 0.22);
+    audio.land();
+    for (let i = 0; i < 12; i++) {
+      spawnParticle(player.x, 0.15, player.z, (Math.random() - 0.5) * 4, Math.random() * 1.6, (Math.random() - 0.5) * 4, 0.4 + Math.random() * 0.3, 0xbfb3a0, 2);
+    }
+  }
+  if (airTime > 0.45) {
+    const reward = Math.round((40 + airTime * 35) * rewardMult());
+    save.credits += reward; save.xp += 20; persist();
+    audio.pickup();
+    toast(`Sprung · ${airTime.toFixed(1)} s · +${reward} ¢`, 'gold', 2400);
+    updateStats();
+  }
+}
+
+function stepPhysics(dt) {
+  const ph = physicsOf(current);
+  const throttleIn = keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0;
+  const brakeIn = keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0;
+  const steerIn = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0);
+  const hand = keys.has('Space');
+  const wantBoost = (keys.has('ShiftLeft') || keys.has('ShiftRight')) && player.energy > 1;
+
+  const sRate = Math.abs(steerIn) > Math.abs(player.steer) ? 8 : 11;
+  player.steer += (steerIn - player.steer) * Math.min(1, sRate * dt);
+
+  let fx = Math.sin(player.yaw), fz = Math.cos(player.yaw);
+  let rx = Math.cos(player.yaw), rz = -Math.sin(player.yaw);
+  let vLong = player.vx * fx + player.vz * fz;
+  let vLat = player.vx * rx + player.vz * rz;
+
+  // Boost
+  let boosting = false;
+  if (wantBoost && throttleIn && vLong > -0.5) {
+    boosting = true;
+    player.energy = Math.max(0, player.energy - 26 * dt);
+  } else {
+    player.energy = Math.min(100, player.energy + 7 * dt);
+  }
+  if (boosting && !boostWasActive) { audio.boost(); player.trauma = Math.min(1, player.trauma + 0.08); }
+  boostWasActive = boosting;
+
+  const top = ph.top * (boosting ? 1.13 : 1);
+  const accel = ph.accel * (boosting ? 1.5 : 1);
+
+  const offRoad = !world.isOnRoad(player.x, player.z);
+  if (player.grounded) {
+    if (throttleIn) {
+      const ratio = Math.max(0, vLong) / top;
+      if (vLong < top) {
+        const curve = Math.max(0.1, 1 - Math.pow(Math.min(ratio, 1), 1.9));
+        vLong += accel * curve * (offRoad ? 0.7 : 1) * dt;
+      }
+    } else {
+      vLong -= vLong * 0.45 * dt;
+    }
+    // Gras und Gehwege bremsen: Asphalt ist die schnelle Linie
+    if (offRoad && !hand) vLong -= vLong * 0.8 * dt;
+    // Bremsen bis zum Stand, erst nach kurzem Halten geht es rückwärts
+    if (brakeIn) {
+      if (vLong > 0.3) vLong -= ph.brake * dt;
+      else if (vLong > 0) vLong = Math.max(0, vLong - 6.0 * dt);
+      if (vLong <= 0.3) player.brakeHold += dt; else player.brakeHold = 0;
+      if (vLong <= 0 && player.brakeHold > 0.35) vLong -= 5.0 * dt;
+    } else {
+      player.brakeHold = 0;
+    }
+    if (hand) vLong -= Math.sign(vLong) * Math.min(Math.abs(vLong), 4.5 * dt);
+    if (vLong > top) vLong += (top - vLong) * Math.min(1, 2.4 * dt);
+    if (vLong < -6.5) vLong = -6.5;
+
+    const speedAbs = Math.abs(vLong);
+    const dir = vLong >= 0 ? 1 : -1;
+    const steerRef = Math.min(5.5, ph.top * 0.85);
+    const yawRate = player.steer * ph.steer * Math.min(1, speedAbs / steerRef) * (1 - 0.5 * Math.min(1, speedAbs / ph.top)) * dir;
+    player.yaw -= yawRate * dt;
+
+    let grip = ph.grip;
+    if (hand) grip *= 0.14;
+    vLat *= Math.exp(-grip * dt);
+    if (hand && speedAbs > 3.5) {
+      // Heck bricht aus: Schräglauf nach außen
+      vLat += -player.steer * speedAbs * 1.8 * dt;
+    }
+    player.slip = Math.abs(vLat);
+  } else {
+    vLong -= vLong * 0.02 * dt;
+    player.yaw -= player.steer * ph.steer * 0.35 * dt;

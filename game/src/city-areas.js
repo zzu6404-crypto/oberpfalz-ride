@@ -228,30 +228,3 @@ k~~@Ix@fk8aqhdnrk
 k~~@Es@iR8iwb5h
 g~~@Th@BS82i@CB5d
 `.trim().split(String.fromCharCode(10));
-export const RAW_POIS = `
-11~-139~l~Löwen-Apotheke
-316~-152~l~Wildbadapotheke
-64~-327~h~Hotel Lehmeier
-55~-350~e~Wittl
-17~-444~e~Eiscafe Veneto
--37~-578~e~Pepe
--27~-554~e~Gasthaus Ehrnsberger
-73~-50~h~Hotelgasthof Dietmayr
-608~-613~e~Freibad-Cafe
--323~-475~e~W1
--157~-392~e~Spices
--126~-416~e~Das Stehcafe
-128~-224~e~Der Bäcker Feihl
-154~-249~e~Plank
--50~-74~e~Kult
-379~-353~s~Kriegerdenkmal
--78~-243~e~Tattoria Trulli
-58~-343~l~Rathaus-Apotheke
-23~-430~e~Eiscafe Lorenzo
-41~-498~e~Café am Rathaus
--42~-589~e~Eiscafe PrimaVera
-13~-575~l~Raiffeisenbank
-124~-302~l~HypoVereinsbank
-127~-194~e~Nudeltreff Hans Kuhn
-104,-111,2a
-`.trim().split(String.fromCharCode(10));

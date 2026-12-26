@@ -1,0 +1,193 @@
+    const ci = Math.floor(x / CH), cj = Math.floor(z / CH);
+    for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) {
+      const arr = colMap.get(ck(ci + di, cj + dj));
+      if (arr) for (const c of arr) out.push(c);
+    }
+    return out;
+  }
+  function getBoxColliders() { return []; }
+  // Kollision Fahrer (Kreis) gegen echte Hausgrundrisse. Schiebt den Fahrer aus dem Haus
+  // und nimmt ihm die Geschwindigkeit in die Wand. vel = { vx, vz, impact }.
+  function resolveCollision(px, pz, r, vel) {
+    let x = px, z = pz;
+    const ci = Math.floor(x / CH), cj = Math.floor(z / CH);
+    const checked = new Set();
+    for (let pass = 0; pass < 2; pass++) {
+      for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) {
+        const arr = buckets.b.get(ck(ci + di, cj + dj));
+        if (!arr) continue;
+        for (const b of arr) {
+          if (checked.has(b)) continue;
+          if (x < b.minX - r - 4 || x > b.maxX + r + 4 || z < b.minZ - r - 4 || z > b.maxZ + r + 4) continue;
+          const pts = b.p;
+          const A = polyArea(pts);
+          // Punkt im Haus?
+          let inside = false;
+          for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+            const xi = pts[i][0], zi = pts[i][1], xj = pts[j][0], zj = pts[j][1];
+            if (((zi > z) !== (zj > z)) && (x < ((xj - xi) * (z - zi)) / (zj - zi) + xi)) inside = !inside;
+          }
+          // nächste Kante
+          let minD = Infinity, qx = 0, qz = 0, nx = 0, nz = 0;
+          for (let i = 0; i < pts.length; i++) {
+            const a = pts[i], c = pts[(i + 1) % pts.length];
+            const dx = c[0] - a[0], dz = c[1] - a[1];
+            const l2 = dx * dx + dz * dz;
+            if (l2 < 1e-6) continue;
+            let t = ((x - a[0]) * dx + (z - a[1]) * dz) / l2;
+            t = t < 0 ? 0 : t > 1 ? 1 : t;
+            const px2 = a[0] + dx * t, pz2 = a[1] + dz * t;
+            const d2 = (x - px2) * (x - px2) + (z - pz2) * (z - pz2);
+            if (d2 < minD) {
+              minD = d2; qx = px2; qz = pz2;
+              const l = Math.sqrt(l2);
+              // Außennormale der Kante
+              nx = A > 0 ? dz / l : -dz / l;
+              nz = A > 0 ? -dx / l : dx / l;
+            }
+          }
+          const d = Math.sqrt(minD);
+          let pushNx, pushNz, push;
+          if (inside) { pushNx = nx; pushNz = nz; push = d + r * 0.9; }
+          else if (d < r) {
+            const inv = d > 1e-5 ? 1 / d : 0;
+            pushNx = (x - qx) * inv; pushNz = (z - qz) * inv; push = r - d;
+          } else continue;
+          x += pushNx * push; z += pushNz * push;
+          const vn = vel.vx * pushNx + vel.vz * pushNz;
+          if (vn < 0) {
+            if (-vn > vel.impact) vel.impact = -vn;
+            vel.vx -= pushNx * vn * 1.2;
+            vel.vz -= pushNz * vn * 1.2;
+          }
+        }
+      }
+    }
+    void checked;
+    return { x, z };
+  }
+  function isOnRoad(x, z) {
+    const ci = Math.floor(x / CH), cj = Math.floor(z / CH);
+    for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) {
+      const arr = segGrid.get(ck(ci + di, cj + dj));
+      if (!arr) continue;
+      for (const s of arr) if (segDist(x, z, s.ax, s.az, s.bx, s.bz) <= s.half) return true;
+    }
+    return false;
+  }
+
+  // ── Straßenpunkte, Auftragsorte, Lieferziele ──
+  function nearestRoadPoint(x, z) {
+    let best = null;
+    for (const rd of CITY.roads) {
+      if (rd.c === 4) continue;
+      for (let i = 1; i < rd.p.length; i++) {
+        const a = rd.p[i - 1], b = rd.p[i];
+        const pr = segProject(x, z, a[0], a[1], b[0], b[1]);
+        if (!best || pr.d < best.d) {
+          const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+          best = { x: pr.x, z: pr.z, d: pr.d, name: rd.n || '', dx: (b[0] - a[0]) / l, dz: (b[1] - a[1]) / l, w: rd.w };
+        }
+      }
+    }
+    return { x: Math.round(best.x * 10) / 10, z: Math.round(best.z * 10) / 10, name: best.name, dx: best.dx, dz: best.dz };
+  }
+  const SPOT_POS = [
+    ['m1', 'courier', -4, -506, 'Rathaus'],
+    ['m2', 'race', -114, 249, 'Bahnhof'],
+    ['m3', 'speed', 219, -97, 'Ingolstädter Straße'],
+    ['m4', 'courier', 143, 234, 'Maybach-Museum'],
+    ['m5', 'race', 149, -598, 'Reitstadel'],
+    ['m6', 'speed', 312, 185, 'St. Jobst'],
+  ];
+  const missionSpots = SPOT_POS.map(([id, type, x, z, label]) => {
+    const p = nearestRoadPoint(x, z);
+    return { id, type, x: p.x, z: p.z, label, street: p.name };
+  });
+  const DELIV = [[-109, -330], [-150, -470], [-340, -250], [180, 120], [-260, 140], [60, -120], [350, -100], [-350, -420], [100, 400], [-200, 420]];
+  const deliveryPoints = DELIV.map(([x, z]) => { const p = nearestRoadPoint(x, z); return { x: p.x, z: p.z }; });
+
+  // Kreuzungen für Zeitrennen: Ecken der benannten Straßen
+  const intersections = [];
+  {
+    const seen = new Set();
+    for (const rd of CITY.roads) {
+      if (!rd.n || rd.c > 2) continue;
+      for (const [x, z] of rd.p) {
+        const k = Math.round(x / 7) + '_' + Math.round(z / 7);
+        if (seen.has(k)) continue;
+        seen.add(k);
+        intersections.push({ x, z });
+      }
+    }
+  }
+
+  // ── Energiezellen an den Straßen ──
+  const pickups = [];
+  {
+    const named = CITY.roads.filter((r) => r.n && r.c <= 2);
+    const prng = mulberry32(42);
+    let guard = 0;
+    while (pickups.length < 42 && guard++ < 1200) {
+      const rd = named[Math.floor(prng() * named.length)];
+      const i = 1 + Math.floor(prng() * (rd.p.length - 1));
+      const a = rd.p[i - 1], b = rd.p[i];
+      const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if (len < 14) continue;
+      const t = 0.15 + prng() * 0.7;
+      const dx = (b[0] - a[0]) / len, dz = (b[1] - a[1]) / len;
+      const off = (rd.w / 2 - 2.2) * (prng() < 0.5 ? -1 : 1);
+      const x = a[0] + dx * len * t - dz * off, z = a[1] + dz * len * t + dx * off;
+      if (Math.abs(x) > 600 || Math.abs(z) > 600) continue;
+      if (Math.hypot(x - 5.5, z - 3.1) < 32) continue; // nicht direkt am Start
+      if (pickups.some((p) => Math.hypot(p.x - x, p.z - z) < 38)) continue;
+      pickups.push({ x, z });
+    }
+    const pickupGeo = new THREE.OctahedronGeometry(0.32, 0);
+    const pickupMat = new THREE.MeshStandardMaterial({ color: 0xf0a93a, emissive: 0xd88a1a, emissiveIntensity: 0.55, roughness: 0.35, metalness: 0.4 });
+    const ringGeo = new THREE.TorusGeometry(0.6, 0.035, 6, 22);
+    const ringMat = new THREE.MeshStandardMaterial({ color: 0xffd58a, emissive: 0xc98a2a, emissiveIntensity: 0.4, roughness: 0.4, metalness: 0.4 });
+    pickups.forEach((p, i) => {
+      const grp = new THREE.Group();
+      const core = new THREE.Mesh(pickupGeo, pickupMat);
+      const ring = new THREE.Mesh(ringGeo, ringMat);
+      ring.rotation.x = Math.PI / 2;
+      grp.add(core, ring);
+      grp.position.set(p.x, 1.05, p.z);
+      scene.add(grp);
+      p.id = i; p.mesh = grp; p.collected = false; p.phase = prng() * Math.PI * 2;
+    });
+  }
+
+  // ── Sprungrampen auf langen Geraden ──
+  const ramps = [];
+  {
+    const RAMP_ROADS = ['Kapuzinerstraße', 'Untere Marktstraße', 'Bockwirtsgasse', 'Viehmarkt', 'Bräugasse', 'Fischergasse'];
+    const hazard = hazardTexture();
+    const rampMat = new THREE.MeshStandardMaterial({ map: hazard, roughness: 0.6, metalness: 0.3 });
+    const rampEdge = new THREE.MeshStandardMaterial({ color: 0xe0b23a, roughness: 0.5, metalness: 0.4 });
+    const supMat = new THREE.MeshStandardMaterial({ color: 0x3b3f45, roughness: 0.6, metalness: 0.5 });
+    const L = 13, W = 6.2, H = 3.3;
+    for (const nm of RAMP_ROADS) {
+      let best = null;
+      for (const rd of CITY.roads) {
+        if (rd.n !== nm) continue;
+        for (let i = 1; i < rd.p.length; i++) {
+          const a = rd.p[i - 1], b = rd.p[i];
+          const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+          if (l >= 18 && (!best || l > best.l)) best = { a, b, l };
+        }
+      }
+      if (!best) continue;
+      const ux = (best.b[0] - best.a[0]) / best.l, uz = (best.b[1] - best.a[1]) / best.l;
+      const yaw = Math.atan2(ux, uz);
+      const x = best.a[0] + ux * best.l * 0.5, z = best.a[1] + uz * best.l * 0.5;
+      ramps.push({ x, z, yaw, L, W, H });
+      const grp = new THREE.Group();
+      grp.position.set(x, 0.03, z); grp.rotation.y = yaw;
+      const slab = new THREE.Mesh(new THREE.BoxGeometry(W, 0.32, L + 0.4), rampMat);
+      slab.rotation.x = -Math.atan2(H, L); slab.position.set(0, H / 2, L / 2); slab.castShadow = true; slab.receiveShadow = true;
+      grp.add(slab);
+      const sup = new THREE.Mesh(new THREE.BoxGeometry(W, H - 0.3, 0.6), supMat);
+      sup.position.set(0, (H - 0.3) / 2, L - 0.35); sup.castShadow = true; grp.add(sup);
+      for (const sx of [-1, 1]) {

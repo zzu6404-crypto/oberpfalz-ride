@@ -178,3 +178,103 @@ const pois = [];
 for (const e of elements) {
   if (!e.tags || !e.tags.name) continue;
   if (e.lat == null) {
+    if (e.geometry && e.geometry.length) { const c = centroid(geomPts(e)); pushPoi(e.tags, c[0], c[1]); }
+    continue;
+  }
+  const lat = e.lat, lon = e.lon;
+  const [x, z] = prj(lat, lon);
+  pushPoi(e.tags, x, z);
+}
+function pushPoi(t, x, z) {
+  if (Math.abs(x) > 630 || Math.abs(z) > 630) return;
+  let k = '';
+  if (t.railway === 'station' || t.railway === 'halt') k = 'bahnhof';
+  else if (t.amenity === 'bus_station') k = 'bus';
+  else if (t.tourism === 'museum' || t.tourism === 'attraction' || t.historic) k = 'sehen';
+  else if (['restaurant', 'cafe', 'pub', 'biergarten', 'fast_food', 'ice_cream'].includes(t.amenity)) k = 'essen';
+  else if (['fuel', 'pharmacy', 'bank', 'supermarket', 'hospital'].includes(t.amenity)) k = 'laden';
+  else if (['park', 'garden', 'playground', 'sports_centre'].includes(t.leisure)) k = 'park';
+  else if (t.tourism === 'hotel' || t.tourism === 'guest_house') k = 'hotel';
+  if (!k) return;
+  pois.push({ n: t.name, k, x, z });
+}
+// doppelte POIs zusammenfassen
+const seenPoi = new Set();
+const poisU = pois.filter((p) => { const key = p.n + '|' + Math.round(p.x / 8) + '|' + Math.round(p.z / 8); if (seenPoi.has(key)) return false; seenPoi.add(key); return true; });
+
+// ── Ortsnamen ──
+const places = [];
+for (const e of elements) {
+  if (e.type !== 'node' || !e.tags || !e.tags.place || !e.tags.name || e.lat == null) continue;
+  const [x, z] = prj(e.lat, e.lon);
+  places.push({ n: e.tags.name, k: e.tags.place, x, z });
+}
+
+// ── Kompakte Kodierung ──
+const A36 = '0123456789abcdefghijklmnopqrstuvwxyz';
+const A64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+let curX = 0, curZ = 0;
+function encD(d) {
+  const z = d >= 0 ? d * 2 : -d * 2 - 1;
+  if (z < 36) return A36[z];
+  if (z > 4095) throw new Error('Delta zu gross: ' + d);
+  return '@' + A64[z >> 6] + A64[z & 63];
+}
+// Alle Grundrisse teilen sich einen Cursor: erster Punkt relativ zum vorigen, dann Kanten-Deltas.
+function encPoly(p) {
+  let s = encD(p[0][0] - curX) + encD(p[0][1] - curZ);
+  curX = p[0][0]; curZ = p[0][1];
+  for (let i = 1; i < p.length; i++) s += encD(p[i][0] - p[i - 1][0]) + encD(p[i][1] - p[i - 1][1]);
+  return s;
+}
+const clean = (v) => String(v || '').replace(/[~@`$\\]/g, ' ');
+const BK = { house: 'h', block: 'b', works: 'w', garage: 'g', church: 'c', town: 't', tower: 'u', public: 'p' };
+const AK = { park: 'p', forest: 'f', green: 'g', sport: 's', cemetery: 'c', field: 'l', parking: 'k', water: 'w' };
+const PK = { sehen: 's', essen: 'e', laden: 'l', park: 'p', hotel: 'h', bahnhof: 'b', bus: 'u' };
+const WK = { canal: 'c', stream: 's', river: 'r' };
+blds.sort((a, b) => (Math.floor(centroid(a.p)[1] / 80) - Math.floor(centroid(b.p)[1] / 80)) || (Math.floor(centroid(a.p)[0] / 80) - Math.floor(centroid(b.p)[0] / 80)));
+const addrByStreet = {};
+for (const [x, z, street, num] of addrs) { (addrByStreet[street] ||= []).push(x + ',' + z + ',' + num); }
+const roadsOut = roads.filter((r) => r.n || r.c !== 4 || lineLen(r.p) >= 24);
+const bldsOut = blds.filter((b) => b.k !== 'garage' || area(b.p) >= 55);
+const raw = {
+  lat0: LAT0, lon0: LON0,
+  roads: roadsOut.map((r) => clean(r.n) + '~' + r.w + '~' + r.c + '~' + encPoly(r.p)),
+  blds: bldsOut.map((b) => encPoly(b.p) + '~' + b.h + '~' + (BK[b.k] || 'h') + '~' + clean(b.n)),
+  areas: areas.map((a) => (AK[a.k] || 'p') + '~' + clean(a.n) + '~' + encPoly(a.p)),
+  addrs: Object.fromEntries(Object.entries(addrByStreet).map(([st, list]) => [clean(st), list.join(';')])),
+  pois: poisU.map((p) => p.x + '~' + p.z + '~' + (PK[p.k] || 's') + '~' + clean(p.n)),
+  rails: rails.map(encPoly),
+  waters: waters.map((w) => (WK[w.k] || 's') + '~' + clean(w.n) + '~' + encPoly(w.p)),
+};
+const NL = String.fromCharCode(10);
+const head = '// Oberpfalz Ride – Stadtplan Neumarkt i.d.OPf. rund um die Schützenstraße 8 (Start).\n' +
+  '// Erzeugt aus OpenStreetMap-Daten mit tools/build-neumarkt.mjs. Kartendaten © OpenStreetMap-Mitwirkende (ODbL 1.0).\n' +
+  '// Nullpunkt (0,0) = Schützenstraße 8. x zeigt nach Osten, z nach Süden. Einheit: Meter.\n' +
+  '// Kompaktformat: Zeilen mit ~ getrennt, Grundrisse als Delta-Kette. Entpackt wird in world-util.js (decodeCity).\n';
+// Eine Zeile pro Eintrag in Template-Strings: gut lesbar, leicht zu pruefen.
+const tpl = (name, arr) => "export const " + name + " = `" + NL + arr.join(NL) + NL + "`.trim().split(String.fromCharCode(10));" + NL;
+const addrsDistinct = (obj) => '{\n' + Object.entries(obj).map(([k, v]) => JSON.stringify(k) + ': ' + JSON.stringify(v)).join(',\n') + '\n}';
+const half = Math.ceil(raw.blds.length / 2);
+const jsRoads = head + tpl('RAW_ROADS', raw.roads);
+const jsAreas = head + tpl('RAW_AREAS', raw.areas);
+const jsPois = head + tpl('RAW_POIS', raw.pois) + tpl('RAW_RAILS', raw.rails) + tpl('RAW_WATERS', raw.waters);
+const jsAddrs = head + 'export const RAW_ADDRS = ' + addrsDistinct(raw.addrs) + ';\n';
+const jsBldA = head + tpl('RAW_BLDS_A', raw.blds.slice(0, half));
+const jsBldB = head + tpl('RAW_BLDS_B', raw.blds.slice(half));
+const jsData = head +
+  "import { RAW_ROADS } from './city-roads.js';\n" +
+  "import { RAW_AREAS } from './city-areas.js';\n" +
+  "import { RAW_POIS, RAW_RAILS, RAW_WATERS } from './city-pois.js';\n" +
+  "import { RAW_ADDRS } from './city-addrs.js';\n" +
+  "import { RAW_BLDS_A } from './city-blds-a.js';\n" +
+  "import { RAW_BLDS_B } from './city-blds-b.js';\n" +
+  '// Reihenfolge der Grundrisse (Delta-Kette): roads, blds (A, B), areas, rails, waters.\n' +
+  'export const RAW = {\n' +
+  `  lat0: ${LAT0}, lon0: ${LON0},\n` +
+  '  roads: RAW_ROADS,\n  blds: RAW_BLDS_A.concat(RAW_BLDS_B),\n  areas: RAW_AREAS,\n  addrs: RAW_ADDRS,\n  pois: RAW_POIS,\n  rails: RAW_RAILS,\n  waters: RAW_WATERS,\n};\n';
+fs.mkdirSync('game/src', { recursive: true });
+const outFiles = { 'city-roads.js': jsRoads, 'city-areas.js': jsAreas, 'city-pois.js': jsPois, 'city-addrs.js': jsAddrs, 'city-blds-a.js': jsBldA, 'city-blds-b.js': jsBldB, 'city-data.js': jsData };
+for (const [f, txt] of Object.entries(outFiles)) { fs.writeFileSync('game/src/' + f, txt); console.log(f, (txt.length / 1024).toFixed(1) + ' KB'); }
+const names = [...new Set(roads.map((r) => r.n).filter(Boolean))];
+console.log('Straßen', roadsOut.length, 'von', roads.length, 'Gebäude', bldsOut.length, 'von', blds.length, 'Flächen', areas.length, 'Adressen', addrs.length, 'POIs', poisU.length, 'Bahn', rails.length, 'Wasser', waters.length);

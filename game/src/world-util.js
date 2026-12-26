@@ -16,6 +16,15 @@ export const roadCoord = (i) => (i - (GRID.N - 1) / 2) * GRID.PITCH;
 export const blockCenter = (b) => (b - (GRID.N - 1) / 2 + 0.5) * GRID.PITCH;
 export const ROAD_CENTERS = Array.from({ length: GRID.N }, (_, i) => roadCoord(i));
 
+// Liegt der Punkt auf Asphalt? (Straßen laufen als Band um jede Rasterlinie)
+export function isOnRoad(x, z) {
+  const half = GRID.ROAD_HALF + 0.8;
+  for (const rc of ROAD_CENTERS) {
+    if (Math.abs(x - rc) <= half || Math.abs(z - rc) <= half) return true;
+  }
+  return false;
+}
+
 export function districtOf(x, z) {
   if (z > 270) return 'Donau-Hafen';
   if (x > 180 && z < -150) return 'Weiden';

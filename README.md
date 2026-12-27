@@ -16,6 +16,10 @@
 
 ---
 
+## Version 4.7 – Korridor Schützenstraße 8 bis NORMA
+
+Der erste Teil der Stadt ist jetzt ausgebaut: die Strecke von der Schützenstraße 8 über Bahnhofstraße und Badstraße die Obere Marktstraße hinunter bis zum NORMA an der Oberen Marktstraße 8. An 31 echten Läden hängen Schaufenster und Namensschilder: Bäckereien, Cafés, Restaurants, Banken, Apotheke, Optiker, Mode, Friseure und mehr, alle aus OpenStreetMap und jeweils an der passenden Hauswand. NORMA ist Schwerpunkt: vier Schaufenster-Felder mit rotem Schild auf der ganzen Straßenfront des Hauses Nummer 8 und ein Werbeturm davor; daneben C&A mit großer weiß-blauer Front. Dazu drei blaue Straßenschilder an den Kreuzungen. Schilder und Logos sind selbst gezeichnete Annäherungen, keine kopierten Markenbilder. Details, Zahlen und offene Punkte stehen in [STATUS.md](STATUS.md) und [docs/UPGRADE.md](docs/UPGRADE.md).
+
 ## Version 4.6 – echte Spielplätze, ruhige Straßen, neues Motorrad
 
 Die drei Fokus-Spielplätze stehen jetzt auf ihren echten OpenStreetMap-Flächen: Ringstraße 1 (1.643 m²), Residenzplatz nahe Sparkasse (1.045 m²) und Kapuzinerstraße/Ludwigshain (1.166 m²). Dazu kommen der Wasserspielplatz und zwei kleine Plätze. Geräte und Zäune werden nur innerhalb der echten Platzfläche aufgestellt und gegen Fahrbahn, Gehweg und Häuser geprüft; auf normalen Wiesen steht kein Gerät. KI-Verkehr und NavMesh sind entfernt, es gibt keine NPCs mehr; parkende Autos bleiben. Das Motorrad hat einen neuen Aufbau: Rahmen und Fahrer federn als eigene Masse ein, Gabel, Vorderrad, Lenker, Scheinwerfer und Spiegel drehen gemeinsam um den Lenkkopf, die Räder haben eigene Drehpunkte, dazu Bremslicht und Scheinwerferkegel. Ladenschilder tragen eine in Code gezeichnete Logo-Runde nach Vorbild. Prüfungen, offene Punkte und die nächsten Schritte stehen in [STATUS.md](STATUS.md), Details in [docs/UPGRADE.md](docs/UPGRADE.md).
@@ -73,6 +77,9 @@ Modelle, Texturen, Himmel, Licht und die Fahrgeräusche sind aus Code erzeugt. D
   <tr><td><img src="docs/05-spielplatz-residenzplatz.jpg" width="720" alt="Spielplatz Residenzplatz mit Tipi, Korbschaukel und Trampolin"></td></tr>
   <tr><td><img src="docs/06-spielplatz-ludwigshain.jpg" width="720" alt="Spielplatz Kapuzinerstraße/Ludwigshain mit Korbschaukel, Karussell und Rutschenturm"></td></tr>
   <tr><td><img src="docs/07-ringstrasse-nacht.jpg" width="720" alt="Spielplatz Ringstraße bei Nacht mit Scheinwerferkegel und Bremslicht"></td></tr>
+  <tr><td><img src="docs/08-obere-marktstrasse-laeden.jpg" width="720" alt="Obere Marktstraße mit echten Ladenfronten: Bäcker Feihl, Änderungsschneiderei, MATT Optik, Plank, Hans Krauß Bratwursthaus"></td></tr>
+  <tr><td><img src="docs/09-norma-ca.jpg" width="720" alt="NORMA an der Oberen Marktstraße 8 mit rotem Schild, Schaufenstern und Werbeturm, links C&A"></td></tr>
+  <tr><td><img src="docs/10-norma-nacht.jpg" width="720" alt="Obere Marktstraße bei Nacht: C&A und NORMA leuchten, Werbeturm und Scheinwerferkegel"></td></tr>
 </table>
 
 ---
@@ -126,6 +133,8 @@ game/
   src/playgrounds.js    Spielplätze: Geräte, Zäune, gebündeltes Zeichnen
   src/playground-layout.js  Aufstellung nur in der echten OSM-Fläche
   src/playgrounds-data.js   Echte Spielplatz-Flächen aus OpenStreetMap (erzeugt)
+  src/corridor.js       Korridor Schützenstraße 8 → NORMA: Ladenfronten, Schilder, Werbeturm
+  src/corridor-data.js  Echte Läden, Wände, Straßenschilder im Korridor (erzeugt)
   src/world-traffic.js  Karosserie für parkende Autos (kein KI-Verkehr)
   src/models.js         Fahrzeuge und Fahrer aus Grundkörpern
   src/vehicles.js       45 Fahrzeuge mit Werten
@@ -141,7 +150,8 @@ STATUS.md               Stand, offene Bugs, nächste Schritte
 tools/build-neumarkt.mjs Baut Straßen, Flächen, Adressen, POIs aus OpenStreetMap
 tools/build-lod2.mjs    Baut die Häuser aus LoD2 Bayern und die Dachfarben aus DOP20
 tools/build-playgrounds.mjs  Baut die Spielplatz-Flächen aus OpenStreetMap
-tools/check-city.mjs    Statische Prüfung: Häuser, Brunnen, Spielplätze, Motorrad-Rig
+tools/build-corridor.mjs  Baut Ladenfronten, Schilder und NORMA-Turm für den Korridor
+tools/check-city.mjs    Statische Prüfung: Häuser, Brunnen, Spielplätze, Korridor, Motorrad-Rig
 ```
 
 </details>

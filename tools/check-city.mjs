@@ -8,9 +8,10 @@
 //     Radachse, Rahmen (chassis) federt getrennt von den Rädern.
 // Aufruf: node tools/check-city.mjs
 import { RAW } from '../game/src/city-data.js';
-import { decodeCity, LIMIT } from '../game/src/world-util.js';
+import { decodeCity, LIMIT, segDist } from '../game/src/world-util.js';
 import { makeRoadIndex, plazaSites } from '../game/src/street-rules.js';
 import { PG_SITES } from '../game/src/playgrounds-data.js';
+import { CORRIDOR } from '../game/src/corridor-data.js';
 import { layoutPlayground, polyArea, signedDist, pointInPoly } from '../game/src/playground-layout.js';
 import * as THREE from '../game/node_modules/three/build/three.module.js';
 
@@ -175,6 +176,62 @@ for (const [style, rearZ, frontZ, rake] of MOTO_CASES) {
   if (chassis.children.length < 20) bad(`Motorrad ${style}: chassis enthält zu wenig Aufbau (${chassis.children.length})`);
   const arc = Math.hypot(turn.x - rest.x, turn.z - rest.z);
   console.log(`Motorrad ${style.padEnd(8)}: Lenkkopf (0, 1.06, ${neck.z.toFixed(2)}) · Vorderrad (0, ${R}, ${frontZ}) · ${arc.toFixed(2)} m Bogen bei ${TH} rad Lenkung · chassis ${chassis.children.length} Teile · OK`);
+}
+
+
+// ── Korridor Schützenstraße 8 → NORMA: Ladenfronten, Schilder, Werbeturm ──
+{
+  const C = decodeCity(RAW);
+  const B = C.blds;
+  const inRing = (x, z, ring) => {
+    let ins = false;
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const xi = ring[i][0], zi = ring[i][1], xj = ring[j][0], zj = ring[j][1];
+      if ((zi > z) !== (zj > z) && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) ins = !ins;
+    }
+    return ins;
+  };
+  const distRing = (x, z, ring) => { let d = 1e9; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) d = Math.min(d, segDist(x, z, ring[j][0], ring[j][1], ring[i][0], ring[i][1])); return d; };
+  const free = (x, z) => idx.carEdge(x, z) >= 0.4 && idx.edge(x, z) >= 0.2 && !B.some((b) => inRing(x, z, b.p) || distRing(x, z, b.p) < 0.3);
+  const edges = new Map();
+  let nHero = 0, nAwning = 0, nKinds = 0;
+  const kinds = new Set();
+  for (const sh of CORRIDOR.shops) {
+    const tag = `Ladenfront ${sh.n}`;
+    const b = B[sh.bld];
+    if (!b) { bad(`${tag}: Haus ${sh.bld} fehlt`); continue; }
+    const vals = [sh.a[0], sh.a[1], sh.b[0], sh.b[1], sh.nx, sh.nz, sh.t0, sh.t1, sh.x, sh.z];
+    if (!vals.every(Number.isFinite)) { bad(`${tag}: ungültige Zahl`); continue; }
+    const len = Math.hypot(sh.b[0] - sh.a[0], sh.b[1] - sh.a[1]);
+    if (Math.abs(Math.hypot(sh.nx, sh.nz) - 1) > 0.02) bad(`${tag}: Normale nicht normiert`);
+    // Kante muss eine Grundrisskante des Hauses sein (Richtung egal)
+    let onEdge = false, ei = -1;
+    for (let i = 0; i < b.p.length; i++) {
+      const p = b.p[i], q = b.p[(i + 1) % b.p.length];
+      const d1 = Math.hypot(p[0] - sh.a[0], p[1] - sh.a[1]) + Math.hypot(q[0] - sh.b[0], q[1] - sh.b[1]);
+      const d2 = Math.hypot(q[0] - sh.a[0], q[1] - sh.a[1]) + Math.hypot(p[0] - sh.b[0], p[1] - sh.b[1]);
+      if (Math.min(d1, d2) < 0.08) { onEdge = true; ei = i; break; }
+    }
+    if (!onEdge) bad(`${tag}: Kante passt zu keinem Haus ${sh.bld}`);
+    if (sh.t0 < 0 || sh.t1 > len + 0.02 || sh.t1 - sh.t0 < 2.5) bad(`${tag}: Abschnitt ${sh.t0}–${sh.t1} liegt nicht sauber auf der ${len.toFixed(1)}-m-Wand`);
+    // Normale zeigt nach außen
+    let cx = 0, cz = 0; for (const q of b.p) { cx += q[0]; cz += q[1]; } cx /= b.p.length; cz /= b.p.length;
+    const mx = sh.a[0] + (sh.b[0] - sh.a[0]) * (sh.t0 + sh.t1) / 2 / len, mz = sh.a[1] + (sh.b[1] - sh.a[1]) * (sh.t0 + sh.t1) / 2 / len;
+    if (sh.nx * (mx - cx) + sh.nz * (mz - cz) < 0) bad(`${tag}: Normale zeigt nach innen`);
+    if (mx < LIMIT.xMin || mx > LIMIT.xMax || mz < LIMIT.zMin || mz > LIMIT.zMax) bad(`${tag}: außerhalb der Welt`);
+    // Überlappung auf derselben Wand
+    const key = sh.bld + ':' + ei;
+    if (!edges.has(key)) edges.set(key, []);
+    for (const [u0, u1, other] of edges.get(key)) if (sh.t0 < u1 - 0.02 && sh.t1 > u0 + 0.02) bad(`${tag}: überlappt ${other} auf Haus ${sh.bld}`);
+    edges.get(key).push([sh.t0, sh.t1, sh.n]);
+    if (sh.hero) nHero++;
+    kinds.add(sh.kind);
+  }
+  if (kinds.size !== nKinds) nKinds = kinds.size;
+  for (const s of CORRIDOR.signs) if (!free(s.x, s.z)) bad(`Straßenschild ${s.names.join(' / ')} steht auf Fahrbahn, Gehwegkante oder im Haus (${s.x},${s.z})`);
+  if (CORRIDOR.pylon && !free(CORRIDOR.pylon.x, CORRIDOR.pylon.z)) bad(`NORMA-Turm steht auf Fahrbahn oder im Haus (${CORRIDOR.pylon.x},${CORRIDOR.pylon.z})`);
+  const names = new Set(CORRIDOR.shops.map((s) => s.n));
+  console.log(`Korridor Schützenstraße 8 → NORMA: ${names.size} Läden an ${CORRIDOR.shops.length} Wandstücken (${nHero} große Schilder, ${nKinds} Arten), ${CORRIDOR.signs.length} Straßenschilder, NORMA-Turm: ${CORRIDOR.pylon ? 'ja' : 'nein'} – alle Fronten auf echten Hauswänden, keine Überlappung, Schilder und Turm neben der Fahrbahn`);
 }
 
 if (fail) { console.log(`\n${fail} Prüfung(en) FEHLGESCHLAGEN`); process.exit(1); }

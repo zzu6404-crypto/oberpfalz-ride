@@ -11,6 +11,7 @@ import { createPhysics } from './physics.js';
 import { createAtmosphere } from './world-atmo.js';
 import { makeCarGeos } from './world-traffic.js';
 import { createPlaygrounds, PG_SITES } from './playgrounds.js';
+import { createCorridor } from './corridor.js';
 import { addStreetProps } from './world-props.js';
 import { makeRoadIndex, plazaSites, auditProps } from './street-rules.js';
 import { ensureBuilding } from './building-look.js';
@@ -1261,6 +1262,9 @@ export function createWorld(scene, phys = null) {
     audit: (it) => { propAudit.push(it); pgAudit.push(it); },
   });
   const pgStats = playgrounds.userData.stats;
+
+  // ── Korridor Schützenstraße 8 → NORMA: echte Ladenfronten, Straßenschilder, NORMA-Werbeturm ──
+  const corridorStats = createCorridor(scene, {});
   if (phys) { phys.setHouses(blds); }
 
   function update(dt, time, px = 0, pz = 0, camera = null) {
@@ -1284,7 +1288,7 @@ export function createWorld(scene, phys = null) {
     getColliders, getBoxColliders, resolveCollision, isOnRoad, nearestRoadPoint, stream, streamStats, lodStats,
     cars, pickups, ramps, missionSpots, deliveryPoints, intersections, landmarks: famous,
     blds, areas, roads: CITY.roads, pois: CITY.pois, waters: CITY.waters, rails: CITY.rails,
-    update, setAtmosphere, districtOf, geoAt, nav, phys, playgrounds: PG_SITES, playgroundStats: pgStats, propStats,
+    update, setAtmosphere, districtOf, geoAt, nav, phys, playgrounds: PG_SITES, playgroundStats: pgStats, corridorStats, propStats,
     roadIndex, plazaSites: plazas,
     // Prüfung: alle gesetzten Möbel und Spielgeräte gegen die Fahrbahnkanten (muss 0 Verstöße liefern)
     layoutAudit: () => ({ props: propAudit.length, violations: auditProps(roadIndex, propAudit), fountains: plazas, crosswalks: crossCount, playgrounds: pgStats }),

@@ -284,57 +284,58 @@ function hydrant(Bp, x, z) {
 }
 
 // ── Hauptfunktion: verteilt alle Möbel auf einer Kachel ───────────────
-// ctx: { key, Bp, Bt, Bl, roadSegs, nodes, endSegs, trng, nearHouse, flowers, tufts, stats }
+// ctx: { ci, cj, Bp, Bt, Bl, roadSegs, nodes, endSegs, trng, nearHouse, flowers, tufts, stats,
+//        roadIndex, plazaSites, audit }
+// ok(): kein Möbel auf einer Fahrbahn (carEdge = Abstand zur Auto-Fahrbahnkante, edge = zu jeder Straße),
+// nicht in einem Gebäude und nicht außerhalb der Welt.
 export function addStreetProps(ctx) {
-  const { Bp, Bt, roadSegs, nodes, endSegs, trng, nearHouse, flowers, tufts, stats } = ctx;
-  const ok = (x, z, m = 0.5) => Math.abs(x) < 612 && Math.abs(z) < 612 && !nearHouse(x, z, m);
+  const { Bp, Bt, roadSegs, nodes, endSegs, trng, nearHouse, flowers, tufts, stats, roadIndex, plazaSites, audit } = ctx;
+  const ok = (x, z, houseMargin = 0.5, minEdge = 0.45, minAny = minEdge) =>
+    Math.abs(x) < 612 && Math.abs(z) < 612 && roadIndex.carEdge(x, z) >= minEdge && roadIndex.edge(x, z) >= minAny && !nearHouse(x, z, houseMargin);
+  const note = (k, x, z) => { if (audit) audit.push({ k, x, z }); };
   const inc = (k, n = 1) => { if (stats) stats[k] = (stats[k] || 0) + n; };
 
-  // 1) Ampeln an großen Kreuzungen (≥ 4 Straßenenden, mindestens zwei Hauptstraßen)
+  // 1) Ampeln + Poller nur an Kreuzungen mit Auto-Zufahrten, außerhalb des Kreuzungskastens
   for (const nd of nodes) {
+    if (!nd.car) continue;
     const arr = endSegs.get(Math.round(nd.x * 2) + '_' + Math.round(nd.z * 2));
-    if (!arr || arr.length < 4) continue;
-    const mains = arr.filter((sg) => sg.w >= 6.4 && sg.len > 15);
+    if (!arr || arr.length < 3) continue;
+    const mains = arr.filter((sg) => sg.car && sg.w >= 6.4 && sg.len > 15);
     if (mains.length < 2) continue;
-    if (!ok(nd.x, nd.z, 0)) continue;
-    let built = 0;
+    const nr = Math.max(...arr.map((sg) => sg.w / 2)); // halbe Breite der breitesten Zufahrt
+    let built = 0, first = null;
     for (const sg of mains) {
       if (built >= 2) break;
       let ux, uz;
       if (Math.abs(sg.ax - nd.x) < 0.9 && Math.abs(sg.az - nd.z) < 0.9) { ux = (sg.bx - sg.ax) / sg.len; uz = (sg.bz - sg.az) / sg.len; }
       else if (Math.abs(sg.bx - nd.x) < 0.9 && Math.abs(sg.bz - nd.z) < 0.9) { ux = (sg.ax - sg.bx) / sg.len; uz = (sg.az - sg.bz) / sg.len; }
       else continue;
-      // Mast am rechten Gehwegrand der Zufahrt (Zufahrt kommt aus -u-Richtung)
       const perpX = uz, perpZ = -ux; // rechts, wenn man von der Kreuzung wegschaut
-      const mx = nd.x + ux * 1.5 - perpX * (sg.w / 2 + 0.95), mz = nd.z + uz * 1.5 - perpZ * (sg.w / 2 + 0.95);
-      if (!ok(mx, mz, 0.3)) continue;
-      // Arm zeigt von der Fahrbahn weg? Nein: Mast steht am Rand, Arm zeigt zur Fahrbahnmitte = +perp
+      const mx = nd.x + ux * (nr + 0.7) - perpX * (sg.w / 2 + 0.95), mz = nd.z + uz * (nr + 0.7) - perpZ * (sg.w / 2 + 0.95);
+      if (!ok(mx, mz, 0.3, 0.8)) continue;
+      // Arm zeigt zur Fahrbahnmitte (+perp)
       const armYaw = Math.atan2(perpZ, perpX);
       const state = (built + Math.floor(trng() * 2)) % 2;
       trafficLight(Bp, Bt, mx, mz, armYaw, Math.max(2.2, sg.w / 2 - 1.0), state);
-      inc('ampeln'); built++;
+      note('ampel', mx, mz); inc('ampeln'); built++;
+      if (!first) first = { sg, ux, uz, perpX, perpZ };
     }
-    // Poller an den Ecken des Hauptstraßen-Zugangs (Schutz vor Kreuzung)
-    if (built > 0) {
-      const sg = mains[0];
-      let ux, uz;
-      if (Math.abs(sg.ax - nd.x) < 0.9 && Math.abs(sg.az - nd.z) < 0.9) { ux = (sg.bx - sg.ax) / sg.len; uz = (sg.bz - sg.az) / sg.len; }
-      else { ux = (sg.ax - sg.bx) / sg.len; uz = (sg.az - sg.bz) / sg.len; }
-      const perpX = uz, perpZ = -ux;
-      for (const sd of [-1, 1]) for (let k = 0; k < 2; k++) {
-        const bx = nd.x + ux * (6.4 + k * 1.5) + perpX * sd * (sg.w / 2 + 0.55), bz = nd.z + uz * (6.4 + k * 1.5) + perpZ * sd * (sg.w / 2 + 0.55);
-        if (!ok(bx, bz, 0.2)) continue;
-        bollard(Bp, bx, bz); inc('poller');
+    // Poller am Gehweg vor dem Zebrastreifen (nur wenn dort keine andere Fahrbahn ist)
+    if (built > 0 && first) {
+      const { sg, ux, uz, perpX, perpZ } = first;
+      for (const sd of [-1, 1]) {
+        const bx = nd.x + ux * (nr + 0.55) + perpX * sd * (sg.w / 2 + 0.55);
+        const bz = nd.z + uz * (nr + 0.55) + perpZ * sd * (sg.w / 2 + 0.55);
+        if (!ok(bx, bz, 0.25, 0.4)) continue;
+        bollard(Bp, bx, bz); note('poller', bx, bz); inc('poller');
       }
     }
   }
 
-  // 2) Straßenmöbel entlang der Haupt- und Nebenstraßen
+  // 2) Straßenmöbel entlang der Straßen: Abstand zur eigenen UND zu jeder anderen Fahrbahn
   for (const sg of roadSegs) {
     const ux = (sg.bx - sg.ax) / sg.len, uz = (sg.bz - sg.az) / sg.len;
     const nx = uz, nz = -ux; // rechts der Fahrtrichtung
-    const side = (sd, off) => [sg.ax + 0 + nx * off * sd, nz * off * sd];
-    void side;
     const yawAlong = Math.atan2(uz, ux);
     const pos = (t, sd, off) => [sg.ax + ux * t + nx * off * sd, sg.az + uz * t + nz * off * sd];
 
@@ -344,70 +345,77 @@ export function addStreetProps(ctx) {
       for (let t = 9 + trng() * 12; t < sg.len - 8; t += step + trng() * 14) {
         const sd = trng() < 0.5 ? 1 : -1;
         const [x, z] = pos(t, sd, sg.w / 2 + 1.0);
-        if (!ok(x, z, 0.4)) continue;
+        if (!ok(x, z, 0.4, 0.6)) continue;
         const kind = Math.floor(trng() * 3);
-        // Schild zeigt zur Fahrbahn (Plattenebene entlang der Straße → lokale X = längs)
-        signPost(Bp, x, z, (trng() < 0.5 ? yawAlong : yawAlong + Math.PI) + Math.PI / 2, kind); inc('schilder');
+        signPost(Bp, x, z, (trng() < 0.5 ? yawAlong : yawAlong + Math.PI) + Math.PI / 2, kind);
+        note('schild', x, z); inc('schilder');
       }
     }
 
-    // Pflanzkübel + Poller an Hauptstraßen (Gehweg zur Straße hin)
-    if (sg.c <= 2 && sg.w >= 6.4 && sg.len > 24) {
+    // Pflanzkübel + Poller nur an Auto-Straßen (Gehweg zur Straße hin)
+    if (sg.car && sg.w >= 6.4 && sg.len > 24) {
       for (let t = 16 + trng() * 10; t < sg.len - 14; t += 26 + trng() * 16) {
         if (trng() < 0.45) {
           const sd = trng() < 0.5 ? 1 : -1;
           const [x, z] = pos(t, sd, sg.w / 2 + 2.9);
-          if (ok(x, z, 0.6)) { planter(Bp, x, z, yawAlong, flowers, tufts, trng); inc('pflanzkuebel'); }
+          if (ok(x, z, 0.6, 1.0)) { planter(Bp, x, z, yawAlong, flowers, tufts, trng); note('kuebel', x, z); inc('pflanzkuebel'); }
         } else if (trng() < 0.35) {
           const sd = trng() < 0.5 ? 1 : -1;
           const [x, z] = pos(t, sd, sg.w / 2 + 0.62);
-          if (ok(x, z, 0.3)) { bollard(Bp, x, z); inc('poller'); }
+          if (ok(x, z, 0.3, 0.45)) { bollard(Bp, x, z); note('poller', x, z); inc('poller'); }
         }
       }
     }
 
-    // Buswartehäuschen: an Hauptstraßen (c === 2) etwa jedes zweite Segment mit 25 % Chance
-    if (sg.c === 2 && sg.w >= 7 && sg.len > 32 && trng() < 0.28) {
-      const t = 14 + trng() * (sg.len - 28);
+    // Buswartehäuschen an Wohnstraßen (c === 2)
+    if (sg.c === 2 && sg.w >= 7 && sg.len > 34 && trng() < 0.3) {
+      const t = 16 + trng() * (sg.len - 32);
       const sd = trng() < 0.5 ? 1 : -1;
       const [x, z] = pos(t, sd, sg.w / 2 + 2.55);
-      if (ok(x, z, 1.6) && !nearHouse(x, z, 0.5)) {
-        busShelter(Bp, Bt, x, z, yawAlong + (sd > 0 ? 0 : Math.PI)); inc('bushaltestellen');
-      }
+      if (ok(x, z, 1.8, 1.6)) { busShelter(Bp, Bt, x, z, yawAlong + (sd > 0 ? 0 : Math.PI)); note('wartehaus', x, z); inc('bushaltestellen'); }
     }
 
-    // Fahrradbügel mit parkenden Fahrrädern nahe Kreuzungen / an Straßenrändern
+    // Fahrradbügel mit parkenden Fahrrädern an Straßenrändern
     if (sg.w >= 5.6 && sg.len > 22 && trng() < 0.34) {
-      const t = 10 + trng() * (sg.len - 20);
+      const t = 12 + trng() * (sg.len - 24);
       const sd = trng() < 0.5 ? 1 : -1;
-      const [x, z] = pos(t, sd, sg.w / 2 + 2.2);
-      if (ok(x, z, 0.9)) { bikeRack(Bp, x, z, yawAlong, 1 + Math.floor(trng() * 2), trng); inc('fahrradstaender'); inc('fahrraeder', 1); }
+      const [x, z] = pos(t, sd, sg.w / 2 + 2.3);
+      if (ok(x, z, 1.0, 1.3)) { bikeRack(Bp, x, z, yawAlong, 1 + Math.floor(trng() * 2), trng); note('fahrrad', x, z); inc('fahrradstaender'); inc('fahrraeder', 1); }
     }
 
     // Briefkasten / Hydrant am Gehwegrand (selten)
-    if (sg.w >= 5.6 && sg.len > 18 && trng() < 0.22) {
+    if (sg.car && sg.w >= 5.6 && sg.len > 18 && trng() < 0.22) {
       const t = 8 + trng() * (sg.len - 16);
       const sd = trng() < 0.5 ? 1 : -1;
       const [x, z] = pos(t, sd, sg.w / 2 + 0.95);
-      if (ok(x, z, 0.4)) {
-        if (trng() < 0.55) { postBox(Bp, x, z, yawAlong); inc('briefkaesten'); }
-        else { hydrant(Bp, x, z); inc('hydranten'); }
+      if (ok(x, z, 0.4, 0.55)) {
+        if (trng() < 0.55) { postBox(Bp, x, z, yawAlong); note('briefkasten', x, z); inc('briefkaesten'); }
+        else { hydrant(Bp, x, z); note('hydrant', x, z); inc('hydranten'); }
       }
     }
   }
 
-  // 3) Litfaßsäulen + Brunnen an Kreuzungsecken / kleinen Plätzen
-  let placedCol = 0, placedFountain = 0;
+  // 3) Litfaßsäulen an Auto-Kreuzungsecken: Winkel zwischen den Zufahrten suchen, Abstand halten
   for (const nd of nodes) {
-    if (placedCol < 1 && nd.w >= 6 && trng() < 0.4) {
-      const a = trng() * 6.28, d = nd.w / 2 + 3.1;
+    if (!nd.car || nd.w < 6) continue;
+    const h = (Math.abs(Math.sin(nd.x * 12.9898 + nd.z * 78.233) * 43758.5453) % 1);
+    if (h > 0.12) continue;
+    for (let k = 0; k < 8; k++) {
+      const a = h * 9.7 + k * 0.785 + 0.39, d = nd.w / 2 + 3.5;
       const x = nd.x + Math.cos(a) * d, z = nd.z + Math.sin(a) * d;
-      if (ok(x, z, 1.0)) { adColumn(Bp, x, z, trng); inc('litfasssaeulen'); placedCol++; }
+      if (!ok(x, z, 1.1, 1.5)) continue;
+      adColumn(Bp, x, z, trng); note('litfass', x, z); inc('litfasssaeulen'); break;
     }
-    if (placedFountain < 1 && nd.w >= 7 && trng() < 0.14) {
-      const x = nd.x + (trng() - 0.5) * 3, z = nd.z + (trng() - 0.5) * 3;
-      if (ok(x, z, 2.6)) { fountain(Bp, x, z); inc('brunnen'); placedFountain++; }
-    }
+  }
+
+  // 4) Brunnen nur auf den festen Fußgängerplätzen aus street-rules.js (nie an Auto-Kreuzungen,
+  //    mindestens 4 m von jeder Autofahrbahn und 3,4 m von jedem Haus entfernt)
+  for (const site of plazaSites || []) {
+    if (Math.floor(site.x / 80) !== ctx.ci || Math.floor(site.z / 80) !== ctx.cj) continue;
+    if (!ok(site.x, site.z, 3.4, 4.0, -100)) continue;
+    fountain(Bp, site.x, site.z);
+    note('brunnen', site.x, site.z);
+    inc('brunnen');
   }
   return ctx.stats;
 }

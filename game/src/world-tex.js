@@ -64,16 +64,16 @@ export function buildPavingMaps(size = 256, seed = 13) {
   const S = size, cells = 4, cs = S / cells;
   const grain = fbm(S, 96, 2, seed + 5), blot = fbm(S, 5, 3, seed);
   const slabTone = [];
-  for (let i = 0; i < cells * cells; i++) slabTone.push(0.86 + (noiseField(8, 8, seed + i * 17)[i % 64] - 0.5) * 0.22);
+  for (let i = 0; i < cells * cells; i++) slabTone.push(0.93 + (noiseField(8, 8, seed + i * 17)[i % 64] - 0.5) * 0.07);
   const colC = canvasOf(S, (d) => {
     for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
       const o = (y * S + x) * 4;
       const cx = Math.floor(x / cs), cy = Math.floor(y / cs);
       const lx = x - cx * cs, ly = y - cy * cs;
       const joint = lx < 3 || ly < 3 ? 1 : 0;
-      const edge = Math.min(lx, ly) < 6 ? 0.94 : 1;
-      let v = slabTone[cy * cells + cx] * edge + (grain[y * S + x] - 0.5) * 0.12 + (blot[y * S + x] - 0.5) * 0.1;
-      if (joint) v *= 0.74;
+      const edge = Math.min(lx, ly) < 6 ? 0.975 : 1;
+      let v = slabTone[cy * cells + cx] * edge + (grain[y * S + x] - 0.5) * 0.05 + (blot[y * S + x] - 0.5) * 0.045;
+      if (joint) v *= 0.9;
       v = clamp01(v);
       d[o] = v * 255; d[o + 1] = v * 249; d[o + 2] = v * 238; d[o + 3] = 255;
     }
@@ -85,7 +85,7 @@ export function buildPavingMaps(size = 256, seed = 13) {
       const lx = x - cx * cs, ly = y - cy * cs;
       const joint = lx < 3 || ly < 3;
       const bevel = Math.min(1, Math.min(lx, ly) / 5);
-      const v = clamp01((joint ? 0.18 : 0.45 + bevel * 0.42) + (grain[y * S + x] - 0.5) * 0.16) * 255;
+      const v = clamp01((joint ? 0.3 : 0.5 + bevel * 0.32) + (grain[y * S + x] - 0.5) * 0.1) * 255;
       d[o] = d[o + 1] = d[o + 2] = v; d[o + 3] = 255;
     }
   });
@@ -187,18 +187,17 @@ export function buildAsphaltMaps(size = 512, seed = 7) {
       const i = y * S + x, o = i * 4;
       const g = grain[i];
       const speck = g > 0.86 ? (g - 0.86) * 4 : 0;            // helle Steine (dezent)
-      const v = 0.41 + (g - 0.5) * 0.1 + (macro[i] - 0.5) * 0.2 + speck * 0.12;
-      const wet = smooth(0.6, 0.42, puddle[i]);               // Pfütze = dunkler
-      const r = clamp01(v * (1 - wet * 0.38)), gg = clamp01(v * (1 - wet * 0.36)), b = clamp01((v + 0.02) * (1 - wet * 0.3));
-      d[o] = r * 255; d[o + 1] = gg * 255; d[o + 2] = b * 255; d[o + 3] = 255;
+      const wet = smooth(0.62, 0.48, puddle[i]);              // Pfütze = etwas dunkler
+      const v = 0.47 + (g - 0.5) * 0.05 + (macro[i] - 0.5) * 0.07 + speck * 0.06 - wet * 0.05;
+      d[o] = clamp01(v) * 255; d[o + 1] = clamp01(v * 0.99) * 255; d[o + 2] = clamp01(v * 0.96) * 255; d[o + 3] = 255;
     }
   });
   const roughC = canvasOf(S, (d) => {
     for (let i = 0; i < S * S; i++) {
       const o = i * 4;
-      // Pfützen: sehr glatt (Spiegel), Asphalt: rau
-      let r = 0.92 - (grain[i] - 0.5) * 0.25;
-      r = r * (1 - smooth(0.5, 0.36, puddle[i])) + 0.06 * smooth(0.5, 0.36, puddle[i]);
+      // Pfützen: glatter (Spiegel), Asphalt: rau – kein Kachelmuster
+      let r = 0.87 - (grain[i] - 0.5) * 0.16;
+      r = r * (1 - smooth(0.66, 0.5, puddle[i]) * 0.5);
       const v = clamp01(r) * 255;
       d[o] = d[o + 1] = d[o + 2] = v; d[o + 3] = 255;
     }
@@ -206,19 +205,17 @@ export function buildAsphaltMaps(size = 512, seed = 7) {
   const bumpC = canvasOf(S, (d) => {
     for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
       const i = y * S + x, o = i * 4;
-      // Fugen (gerade Linien) + Körnung, in Pfützen glatt
-      const fx = Math.abs(((x + 4) % 64) - 32) / 32, fy = Math.abs(((y + 4) % 64) - 32) / 32;
-      const line = 1 - smooth(0.0, 0.035, 0.5 - Math.max(fx, fy));
-      const wet = smooth(0.52, 0.38, puddle[i]);
-      const h = clamp01((0.5 + (crack[i] - 0.5) * 0.9 + (grain[i] - 0.5) * 0.5) * (1 - wet * 0.9) - line * 0.35);
-      const v = h * 255;
+      // nur Körnung + weiche Flecken, keine Fugenlinien (die erzeugten das Kachelraster)
+      const wet = smooth(0.64, 0.5, puddle[i]);
+      const h = clamp01(0.5 + (grain[i] - 0.5) * 0.5 + (crack[i] - 0.5) * 0.35 + (macro[i] - 0.5) * 0.2);
+      const v = clamp01(h * (1 - wet * 0.35)) * 255;
       d[o] = d[o + 1] = d[o + 2] = v; d[o + 3] = 255;
     }
   });
   const aoC = canvasOf(S, (d) => {
     for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
       const i = y * S + x, o = i * 4;
-      const v = clamp01(0.72 + (crack[i] - 0.5) * 0.5 - smooth(0.55, 0.4, puddle[i]) * 0.1) * 255;
+      const v = clamp01(0.86 + (crack[i] - 0.5) * 0.2 - smooth(0.6, 0.45, puddle[i]) * 0.06) * 255;
       d[o] = d[o + 1] = d[o + 2] = v; d[o + 3] = 255;
     }
   });

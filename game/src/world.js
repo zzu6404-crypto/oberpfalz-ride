@@ -13,6 +13,7 @@ import { createAtmosphere } from './world-atmo.js';
 import { createTraffic, makeCarGeos } from './world-traffic.js';
 import { createPlaygrounds, PG_SITES } from './playgrounds.js';
 import { addStreetProps } from './world-props.js';
+import { makeRoadIndex, plazaSites, auditProps } from './street-rules.js';
 import { ensureBuilding } from './building-look.js';
 import { makeNearModel, setWallDetail, disposeNearModel } from './building-model.js';
 import { LIMIT as WORLD_LIMIT } from './world-util.js';
@@ -48,8 +49,8 @@ export function districtOf(x, z) {
 }
 
 const AREA_COL = {
-  park: 0x3f5d33, forest: 0x35502c, green: 0x486338, sport: 0x4d6a44, cemetery: 0x4b5b40,
-  field: 0x5d6a44, parking: 0x4a4e54, water: 0x2d5570,
+  park: 0x4f6f40, forest: 0x43603a, green: 0x567a46, sport: 0x55724a, cemetery: 0x53634a,
+  field: 0x687750, parking: 0x55585e, water: 0x3a6a86,
 };
 const FAMOUS_NAMES = new Set([
   'Rathaus', 'Münster St. Johannes', 'Hofkirche', 'Reitstadel', 'Pfalzgrafenschloß', 'Pulverturm',
@@ -109,6 +110,10 @@ function pointInPoly(x, z, p) {
 // phys: Jolt-Modul aus physics.js (main.js erzeugt es und reicht es weiter)
 export function createWorld(scene, phys = null) {
   const rng = mulberry32(20261226);
+  // Straßenindex + feste Brunnenplätze (street-rules.js): Grundlage für jede Möbelplatzierung
+  const roadIndex = makeRoadIndex(CITY.roads);
+  const plazas = plazaSites(CITY.roads);
+  const propAudit = [];
   const buckets = { b: new Map(), r: new Map(), j: new Map(), a: new Map(), l: new Map(), m: new Map() };
   const propStats = { ampeln: 0, schilder: 0, poller: 0, fahrradstaender: 0, fahrraeder: 0, bushaltestellen: 0, litfasssaeulen: 0, brunnen: 0, pflanzkuebel: 0, briefkaesten: 0, hydranten: 0, hecken: 0, baeume: 0, koniferen: 0, blumenbeete: 0 };
   const push = (map, key, val) => { let arr = map.get(key); if (!arr) { arr = []; map.set(key, arr); } arr.push(val); };
@@ -146,59 +151,56 @@ export function createWorld(scene, phys = null) {
   const nodeTiles = new Map();
   const endSegs = new Map();
   const lampSpots = [];
-  for (const rd of CITY.roads) {
-    for (let i = 1; i < rd.p.length; i++) {
-      const [ax, az] = rd.p[i - 1], [bx, bz] = rd.p[i];
-      const len = Math.hypot(bx - ax, bz - az);
-      if (len < 0.4) continue;
-      const seg = { ax, az, bx, bz, w: rd.w, c: rd.c, n: rd.n, len };
-      push(buckets.r, cellKey((ax + bx) / 2, (az + bz) / 2), seg);
-      push(endSegs, Math.round(ax * 2) + '_' + Math.round(az * 2), seg);
-      push(endSegs, Math.round(bx * 2) + '_' + Math.round(bz * 2), seg);
-      const gseg = { ax, az, bx, bz, half: rd.w / 2 + 2.6 };
-      const i0 = Math.floor((Math.min(ax, bx) - gseg.half) / CH), i1 = Math.floor((Math.max(ax, bx) + gseg.half) / CH);
-      const j0 = Math.floor((Math.min(az, bz) - gseg.half) / CH), j1 = Math.floor((Math.max(az, bz) + gseg.half) / CH);
-      for (let ci = i0; ci <= i1; ci++) for (let cj = j0; cj <= j1; cj++) push(segGrid, ck(ci, cj), gseg);
-      // Laternen an Haupt- und Wohnstraßen
-      if (rd.c <= 2) {
-        let side = 1;
-        for (let t = Math.min(len * 0.5, 11); t < len - 3; t += 34) {
-          const dx = (bx - ax) / len, dz = (bz - az) / len;
-          const px = ax + dx * t, pz = az + dz * t;
-          const off = rd.w / 2 + 1.4;
-          const lx = px - dz * off * side, lz = pz + dx * off * side;
-          const hx = px - dz * (off - 2.1) * side, hz = pz + dx * (off - 2.1) * side;
-          push(buckets.l, cellKey(lx, lz), { x: lx, z: lz, hx, hz });
-          lampSpots.push({ x: hx, z: hz });
-          side = -side;
-        }
+  // Straßen kommen aus dem Straßenindex (street-rules.js): gleiche Strecken wie für die Möbelprüfung
+  for (const sg of roadIndex.segs) {
+    const { ax, az, bx, bz, len, w, c } = sg;
+    push(buckets.r, cellKey((ax + bx) / 2, (az + bz) / 2), sg);
+    push(endSegs, Math.round(ax * 2) + '_' + Math.round(az * 2), sg);
+    push(endSegs, Math.round(bx * 2) + '_' + Math.round(bz * 2), sg);
+    const gseg = { ax, az, bx, bz, half: w / 2 + 2.6 };
+    const i0 = Math.floor((Math.min(ax, bx) - gseg.half) / CH), i1 = Math.floor((Math.max(ax, bx) + gseg.half) / CH);
+    const j0 = Math.floor((Math.min(az, bz) - gseg.half) / CH), j1 = Math.floor((Math.max(az, bz) + gseg.half) / CH);
+    for (let ci = i0; ci <= i1; ci++) for (let cj = j0; cj <= j1; cj++) push(segGrid, ck(ci, cj), gseg);
+    // Laternen an Auto-Straßen: nur auf freiem Gehweg (nicht in Kreuzungen, nicht an Häusern, nicht doppelt)
+    if (sg.car && w >= 5.6) {
+      let side = 1;
+      for (let t = Math.min(len * 0.5, 11); t < len - 6; t += 34) {
+        const dx = (bx - ax) / len, dz = (bz - az) / len;
+        const off = w / 2 + 1.4;
+        const lx = ax + dx * t - dz * off * side, lz = az + dz * t + dx * off * side;
+        const hx = ax + dx * t - dz * (off - 2.1) * side, hz = az + dz * t + dx * (off - 2.1) * side;
+        side = -side;
+        if (roadIndex.edge(lx, lz) < 0.9 || nearHouse(lx, lz, 0.35)) continue;
+        if (lampSpots.some((p) => Math.hypot(p.sx - lx, p.sz - lz) < 12)) continue;
+        push(buckets.l, cellKey(lx, lz), { x: lx, z: lz, hx, hz });
+        lampSpots.push({ x: hx, z: hz, sx: lx, sz: lz });
+        propAudit.push({ k: 'laterne', x: lx, z: lz });
       }
     }
-    // Kreuzungspunkte (Straßenecken) für saubere Asphaltflächen
-    for (const [x, z] of rd.p) {
-      const nk = Math.round(x * 2) + '_' + Math.round(z * 2);
-      const prev = nodeTiles.get(nk);
-      if (prev) { prev.w = Math.max(prev.w, rd.w); continue; }
-      const nd = { x, z, w: rd.w };
-      nodeTiles.set(nk, nd);
-      push(buckets.j, cellKey(x, z), nd);
-    }
   }
-  void roadTiles;
-  // Zebrastreifen: an jeder Kreuzung (≥ 3 Straßenenden) je Hauptstraße ein Streifen 5,6 m vor der Ecke
+  void c;
+  // Kreuzungspunkte (Straßenecken) für saubere Asphaltflächen – aus dem Index, damit nichts fehlt
+  for (const nd of roadIndex.nodes.values()) {
+    nodeTiles.set(nd.k, nd);
+    push(buckets.j, cellKey(nd.x, nd.z), nd);
+  }
+  // Zebrastreifen: nur an Auto-Zufahrten, hinter dem Kreuzungskasten (halbe Breite + 2,8 m)
   let crossCount = 0;
   for (const [nk, nd] of nodeTiles) {
     const arr = endSegs.get(nk);
     if (!arr || arr.length < 3) continue;
     const used = new Set();
+    const nr = Math.max(...arr.map((q) => q.w / 2));
     for (const sg of arr) {
-      if (sg.w < 6.4 || sg.len < 15 || used.has(sg)) continue;
+      if (!sg.car || sg.w < 6.4 || sg.len < 18 || used.has(sg)) continue;
       let ux, uz;
       if (Math.abs(sg.ax - nd.x) < 0.9 && Math.abs(sg.az - nd.z) < 0.9) { ux = (sg.bx - sg.ax) / sg.len; uz = (sg.bz - sg.az) / sg.len; }
       else if (Math.abs(sg.bx - nd.x) < 0.9 && Math.abs(sg.bz - nd.z) < 0.9) { ux = (sg.ax - sg.bx) / sg.len; uz = (sg.az - sg.bz) / sg.len; }
       else continue;
       used.add(sg);
-      const cx = nd.x + ux * 5.8, cz = nd.z + uz * 5.8;
+      const d = nr + 2.8;
+      if (d + 2.4 > sg.len) continue;
+      const cx = nd.x + ux * d, cz = nd.z + uz * d;
       if (Math.abs(cx) > 640 || Math.abs(cz) > 640) continue;
       push(buckets.m, cellKey(cx, cz), { x: cx, z: cz, ux, uz, w: sg.w });
       crossCount++;
@@ -229,7 +231,7 @@ export function createWorld(scene, phys = null) {
   // Straßen: Asphalt-Karte, Rauheitskarte (Pfützen = Spiegelflächen), Bump (Fugen), AO
   const roadMat = new THREE.MeshStandardMaterial({
     map: SM.road.map, roughnessMap: SM.road.roughnessMap, bumpMap: SM.road.bumpMap, bumpScale: 0.6, aoMap: SM.road.aoMap, aoMapIntensity: 0.35,
-    vertexColors: true, roughness: 1.0, metalness: 0.04, envMapIntensity: 1.15,
+    vertexColors: true, roughness: 1.0, metalness: 0.03, envMapIntensity: 0.7,
   });
   // Gehwege + Flächen: Gras-Bodenkarte
   const groundMat = new THREE.MeshStandardMaterial({ map: SM.grass.map, bumpMap: SM.grass.bumpMap, bumpScale: 0.35, vertexColors: true, roughness: 0.96, metalness: 0, envMapIntensity: 0.25 });
@@ -320,7 +322,7 @@ export function createWorld(scene, phys = null) {
   const outer = new THREE.Mesh(new THREE.PlaneGeometry(5200, 5200), new THREE.MeshStandardMaterial({ map: SM.grass.map, color: 0x9aa37e, roughness: 1 }));
   outer.material.map.repeat.set(140, 140);
   outer.rotation.x = -Math.PI / 2; outer.position.y = -0.09; outer.receiveShadow = true; scene.add(outer);
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400), new THREE.MeshStandardMaterial({ map: SM.road.map, color: 0x74746e, roughness: 1 }));
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400), new THREE.MeshStandardMaterial({ map: SM.road.map, color: 0x8a8883, roughness: 1 }));
   floor.material.map.repeat.set(120, 120);
   floor.rotation.x = -Math.PI / 2; floor.position.y = -0.03; floor.receiveShadow = true; scene.add(floor);
   {
@@ -484,20 +486,29 @@ export function createWorld(scene, phys = null) {
     for (const sg of roadSegs) {
       addRibbon(Bw, sg.ax, sg.az, sg.bx, sg.bz, sg.w + 3.6, 0.02, 0xffffff, true, 2.4);
       addRibbon(Bs, sg.ax, sg.az, sg.bx, sg.bz, sg.w, 0.026, 0xffffff, true, 9);
-      if (sg.c <= 2 && sg.w >= 7) {
-        const ux = (sg.bx - sg.ax) / sg.len, uz = (sg.bz - sg.az) / sg.len;
-        const nx = uz, nz = -ux; // rechts der Fahrtrichtung
+      const ux = (sg.bx - sg.ax) / sg.len, uz = (sg.bz - sg.az) / sg.len;
+      const nx = uz, nz = -ux; // rechts der Fahrtrichtung
+      const trimEnd = sg.len > 13 ? 6.2 : 0; // Kreuzungsfläche frei halten
+      const m0 = trimEnd, m1 = sg.len - trimEnd;
+      // Bordsteinkante: heller Randstreifen zwischen Fahrbahn und Gehweg (nicht in Kreuzungen)
+      if (m1 - m0 > 2) {
+        const off = sg.w / 2 + 0.15;
+        for (const sd of [-1, 1]) {
+          addRibbon(Bk, sg.ax + ux * m0 + nx * off * sd, sg.az + uz * m0 + nz * off * sd, sg.ax + ux * m1 + nx * off * sd, sg.az + uz * m1 + nz * off * sd, 0.3, 0.0295, 0xc9c5ba, false, 1);
+        }
+      }
+      if (sg.c <= 2 && sg.w >= 7 && m1 - m0 > 4) {
         // gestrichelte Mittellinie
-        if (sg.len > 10) for (let t = 5; t + 3.2 < sg.len - 4; t += 9) {
+        for (let t = m0 + 1.2; t + 3.2 < m1 - 0.5; t += 9) {
           const cx = sg.ax + ux * (t + 1.6), cz = sg.az + uz * (t + 1.6);
           const hx = ux * 1.6, hz = uz * 1.6, px = nx * 0.1, pz = nz * 0.1;
-          addQuad(Bk, [cx - hx + px, 0.034, cz - hz + pz], [cx + hx + px, 0.034, cz + hz + pz], [cx + hx - px, 0.034, cz + hz - pz], [cx - hx - px, 0.034, cz - hz - pz], 0, 1, 0, [[0, 0], [1, 0], [1, 1], [0, 1]], hexRgb(0xf0ede4));
+          addQuad(Bk, [cx - hx + px, 0.034, cz - hz + pz], [cx + hx + px, 0.034, cz + hz + pz], [cx + hx - px, 0.034, cz + hz - pz], [cx - hx - px, 0.034, cz - hz - pz], 0, 1, 0, [[0, 0], [1, 0], [1, 1], [0, 1]], hexRgb(0xe6e2d6));
         }
         // durchgezogene Seitenlinien
-        if (sg.len > 12) {
+        if (m1 - m0 > 6) {
           for (const sd of [-1, 1]) {
-            const off = sd * (sg.w / 2 - 0.42);
-            addRibbon(Bk, sg.ax + nx * off, sg.az + nz * off, sg.bx + nx * off, sg.bz + nz * off, 0.15, 0.033, 0xe6e3d8, false, 1);
+            const off = sd * (sg.w / 2 - 0.45);
+            addRibbon(Bk, sg.ax + ux * m0 + nx * off, sg.az + uz * m0 + nz * off, sg.ax + ux * m1 + nx * off, sg.az + uz * m1 + nz * off, 0.14, 0.033, 0xdcd8cc, false, 1);
           }
         }
       }
@@ -616,7 +627,9 @@ export function createWorld(scene, phys = null) {
         const off = sd * (sg.w / 2 + 2.0);
         const x = sg.ax + ux * t + nx * off, z = sg.az + uz * t + nz * off;
         if (x < LIMIT.xMin + 8 || x > LIMIT.xMax - 8 || z < LIMIT.zMin + 8 || z > LIMIT.zMax - 8 || nearHouse(x, z, 2.0)) continue;
+        if (roadIndex.edge(x, z) < 1.2) continue; // nicht in Kreuzungen oder auf andere Fahrbahnen
         treeSpots.push({ x, z, s: 0.72 + trng() * 0.4, sp: trng() < 0.72 ? 'street' : 'oak' });
+        propAudit.push({ k: 'baum', x, z });
         // kleines Beet (dunkle Erde) um den Straßenbaum
         addQuad(Bd, [x - 0.65, 0.028, z - 0.65], [x + 0.65, 0.028, z - 0.65], [x + 0.65, 0.028, z + 0.65], [x - 0.65, 0.028, z + 0.65], 0, 1, 0, [[x / 1.6, z / 1.6], [x / 1.6 + 0.8, z / 1.6], [x / 1.6 + 0.8, z / 1.6 + 0.8], [x / 1.6, z / 1.6 + 0.8]], hexRgb(0x55452f));
       }
@@ -665,12 +678,18 @@ export function createWorld(scene, phys = null) {
         const x = sg.ax + ux * t + nx * off, z = sg.az + uz * t + nz * off;
         if (x < LIMIT.xMin + 12 || x > LIMIT.xMax - 12 || z < LIMIT.zMin + 12 || z > LIMIT.zMax - 12) continue;
         if (Math.hypot(x + 16, z + 596) < 10) continue; // Startplatz freihalten
+        // nicht in Kreuzungen abstellen und nicht auf andere Fahrbahnen ragen (Fahrzeuglänge ~4,4 m)
+        if (roadIndex.nodeClear(x, z) < 4.2) continue;
+        if (roadIndex.edge(x, z, { skip: sg.id, carOnly: true }) < 1.0) continue;
+        if (roadIndex.edge(x + ux * 2.2, z + uz * 2.2, { skip: sg.id, carOnly: true }) < 0.6) continue;
+        if (roadIndex.edge(x - ux * 2.2, z - uz * 2.2, { skip: sg.id, carOnly: true }) < 0.6) continue;
         parked.push({ x, z, yaw: Math.atan2(ux, uz) + (side < 0 ? Math.PI : 0), col: PARKED_COLORS[Math.floor(trng() * PARKED_COLORS.length)] });
+        propAudit.push({ k: 'auto', x, z, skip: sg.id });
       }
     }
 
     // Straßenmöbel (Ampeln, Schilder, Poller, Fahrräder, Buswartehäuschen, Litfaßsäulen, Brunnen, Pflanzkübel)
-    addStreetProps({ Bp, Bt, Bl, roadSegs, nodes: buckets.j.get(key) || [], endSegs, trng, nearHouse, flowers, tufts, stats: propStats });
+    addStreetProps({ ci, cj, Bp, Bt, Bl, roadSegs, nodes: buckets.j.get(key) || [], endSegs, trng, nearHouse, flowers, tufts, stats: propStats, roadIndex, plazaSites: plazas, audit: propAudit });
 
     const group = new THREE.Group();
     const addMesh = (B, mat, cast) => {
@@ -1265,6 +1284,9 @@ export function createWorld(scene, phys = null) {
     cars, pickups, ramps, missionSpots, deliveryPoints, intersections, landmarks: famous,
     blds, areas, roads: CITY.roads, pois: CITY.pois, waters: CITY.waters, rails: CITY.rails,
     update, setAtmosphere, districtOf, geoAt, nav, phys, playgrounds: PG_SITES, propStats,
+    roadIndex, plazaSites: plazas,
+    // Prüfung: alle gesetzten Möbel gegen die Fahrbahnkanten (muss 0 Verstöße liefern)
+    layoutAudit: () => ({ props: propAudit.length, violations: auditProps(roadIndex, propAudit), fountains: plazas, crosswalks: crossCount }),
     limit: WORLD_LIMIT,
     // Entsorgung: Häuser-Modelle und NavMesh freigeben (Degradations-Check)
     dispose: () => { for (const m of models.values()) disposeNearModel(m); models.clear(); nav.destroy && nav.destroy(); },

@@ -476,9 +476,11 @@ export function makeWallMaterial(b, SMap = 256, SEm = 128, win = 0.55, aniso = 8
   emTex.wrapS = emTex.wrapT = THREE.ClampToEdgeWrapping;
   emTex.colorSpace = THREE.SRGBColorSpace;
   emTex.anisotropy = Math.min(4, aniso);
+  // DoubleSide: keine durchsichtigen Wände, auch wenn eine LoD2-Wandfläche konkav oder falsch gewickelt ist.
+  // three.js dreht die Normale auf der Rückseite um, dadurch bleibt die Beleuchtung korrekt.
   const mat = new THREE.MeshStandardMaterial({
     map: mapTex, emissiveMap: emTex, emissive: 0xffffff, emissiveIntensity: win,
-    roughness: 0.9, metalness: 0.0, envMapIntensity: 0.22,
+    roughness: 0.9, metalness: 0.0, envMapIntensity: 0.22, side: THREE.DoubleSide,
   });
   mat.userData.own = [mapTex, emTex];
   return mat;

@@ -11,7 +11,7 @@ import { createWorld, LIMIT, geoAt } from './world.js';
 import { createPhysics } from './physics.js';
 import { addressAt, formatAddress } from './streets.js';
 import { drawCityMap } from './map-draw.js';
-import { buildVehicle, disposeVehicle, radialTexture } from './models.js';
+import { buildVehicle, disposeVehicle, radialTexture, setHeadlightLevel } from './models.js';
 import { GameAudio } from './audio.js';
 import { Radio } from './radio.js';
 import { createUI } from './ui.js';
@@ -866,7 +866,19 @@ function updateModel(dt) {
   const ph = physicsOf(current);
   const spin = (player.vLong / ph.wheelR) * dt;
   for (const w of model.wheels) w.rotation.x += spin;
-  if (model.frontSteer) model.frontSteer.rotation.y = -player.steer * model.steerFactor;
+  const steerAngle = -player.steer * model.steerFactor;
+  if (model.frontSteer) model.frontSteer.rotation.y = steerAngle;
+  if (model.barSteer) model.barSteer.rotation.y = steerAngle;
+  // Federung (optisch): Nicken beim Bremsen/Gasgeben, Bremslicht heller, Scheinwerfer nach Tageszeit
+  // dt === 0 beim Ausrüsten vor dem ersten Bild: dann gibt es noch keine Steuerung
+  const braking = dt > 0 && controls.isDown('brake') && player.vLong > 0.6;
+  const gas = dt > 0 && controls.isDown('gas') && player.grounded && !braking;
+  const targetDive = braking ? 0.034 : gas ? -0.012 : 0;
+  model.dive = (model.dive || 0) + (targetDive - (model.dive || 0)) * Math.min(1, 7 * dt);
+  model.lean.position.y = -Math.abs(model.dive) * 2.2;
+  model.lean.rotation.x = model.dive;
+  if (model.brakeMat) model.brakeMat.emissiveIntensity = braking ? 3.6 : 0.85;
+  setHeadlightLevel(world.mode === 'nacht' ? 1 : world.mode === 'abend' ? 0.55 : 0.2);
   // Kontaktschatten folgt dem Fahrzeug, in der Luft blendet er aus
   const sc = current.type === 'moto' ? [3.4, 4.4] : [1.5, 2.4];
   contactShadow.scale.set(sc[0], sc[1], 1);

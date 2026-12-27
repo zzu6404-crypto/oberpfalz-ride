@@ -251,3 +251,34 @@ nicht umgesetzt (Fahrzeuge bleiben stilisierte Grundkörper, kein Post-Stack).
 - Browser (Preview, `?q=high`): keine Seitenfehler, Jolt `ready: true` (91 Körper), NavMesh `ready: true`.
 - **Nicht geprüft:** tatsächliches Fahrgefühl, Crash mit Auto, Funken, FPS auf echter Hardware, neue Optik
   per Screenshot (Browser-Steuerung war zeitweise nicht erreichbar), Android-APK.
+
+## Nachtrag 4.7 – Straßen, Kollisionen, Fahrzeuge (Version 4.5.0)
+
+**Straßen und Möbel.** `game/src/street-rules.js` baut aus den OSM-Straßen einen räumlichen Index
+(Abstand zur Fahrbahnkante, Kreuzungsradius). `world-props.js` setzt Ampeln, Poller, Schilder,
+Pflanzkübel, Fahrradbügel, Briefkästen, Hydranten und Litfaßsäulen nur noch, wenn der Abstand zur
+eigenen und zu jeder anderen Fahrbahn groß genug ist. Brunnen kommen ausschließlich aus
+`plazaSites()`: Fußgängerplätze (Straßenklasse 3, kein Autoverkehr am Knoten, mindestens 6 m von
+jeder Autofahrbahn). Laternen, Straßenbäume und parkende Autos prüfen im `world.js` dasselbe
+(keine Kreuzungen, keine fremden Fahrbahnen). Zebrastreifen liegen bei Kreuzungsradius + 2,8 m.
+`world.layoutAudit()` prüft alle gesetzten Möbel und meldet 0 Verstöße (Browser-Test, 1026 Möbel).
+`node tools/check-city.mjs` prüft die Brunnenplätze und alle 4825 Häuser (Wände/Dächer vorhanden)
+als statischen Test.
+
+**Optik.** Asphalt-Textur ohne Fugenraster (das erzeugte die Kacheloptik), dunklerer Asphalt,
+hellerer Gehweg, Bordsteinkante, weniger gesättigte Grünflächen. Hauswände mit `DoubleSide`, weil
+10,4 % der LoD2-Wandflächen nach innen zeigen (Zählung in `check-city.mjs`) und bisher von außen
+unsichtbar waren.
+
+**Fahrzeuge.** Eigenes Bremslicht-Material je Fahrzeug, Lenker/Bordcomputer/Spiegel/Scheinwerfer
+drehen um den Lenkkopf (`barSteer`), Scheinwerferkegel + Lichtfleck auf der Fahrbahn (Tageszeit
+über `setHeadlightLevel`), optisches Einnicken beim Bremsen. Verkehrs- und Parkautos hatten
+bereits Karosserieprofil, Fenster, Lichter und Räder und blieben unverändert.
+
+**Geprüft.** `npm run build`; `node tools/check-city.mjs`; Browser (Cloud-Browser, `?q=low`, Software-WebGL):
+keine Seitenfehler; `layoutAudit` 0 Verstöße; Fahrzeug fährt (45 km/h) und bremst (36 km/h nach
+5 Schritten); Screenshots Schützenstraße (Tag), Hallertorstraße (Tag), Rathausplatz (Tag),
+Schützenstraße (Nacht, Scheinwerfer/Bremslicht). **Nicht geprüft:** FPS auf echter Hardware
+(Cloud-Browser ohne GPU: 0,5 fps), Fahren mit dem Finger auf dem Handy, APK auf einem echten Gerät,
+Sichtprüfung der Kirche Münster aus der Nähe, Sichtprüfung des schmaleren Lichtkegels nach der
+letzten Anpassung (nur noch einmal gebaut, nicht erneut aufgenommen).

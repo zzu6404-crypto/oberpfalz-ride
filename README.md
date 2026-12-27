@@ -16,6 +16,12 @@
 
 ---
 
+## Version 4.5 – saubere Straßen, dichte Wände, bessere Fahrzeuge
+
+Die Fahrbahn ist jetzt wieder eine Fahrbahn: Der Asphalt hat keine Kachel-Fugen mehr, ist dunkler als der Gehweg und bekommt eine helle Bordsteinkante. Zebrastreifen liegen nur noch hinter dem Kreuzungskasten und nur an Auto-Straßen. Ein neuer Straßenindex (`game/src/street-rules.js`) prüft vor jedem Möbel den Abstand zur Fahrbahn: Brunnen stehen nur noch auf festen Fußgängerplätzen (Münsterplatz, Hofplan, …), Laternen, Schilder, Poller, Parkbänke und parkende Autos nicht mehr in Kreuzungen oder auf fremden Fahrbahnen. Die Prüfung `world.layoutAudit()` meldet 0 Verstöße.
+
+Hauswände sind jetzt zweiseitig gerendert (keine durchsichtigen Wände bei konkaven oder falsch gewickelten LoD2-Flächen, z. B. an Rathaus, Kirchen oder in der Hallertorstraße). Die Fahrzeugmodelle haben einen Lenker mit eigenem Drehpunkt am Lenkkopf, ein eigenes Bremslicht (heller beim Bremsen), einen Scheinwerferkegel mit Lichtfleck auf der Fahrbahn (abends und nachts sichtbar) und ein optisches Einnicken beim Bremsen. Details, Prüfungen und offene Punkte stehen in [docs/UPGRADE.md](docs/UPGRADE.md).
+
 ## Version 4.4 – neuer Startbildschirm & Autoradio
 
 Der Startbildschirm ist neu gestaltet: große Überschrift in der schmalen Schrift Barlow Condensed, kurzer Einleitungstext, klare Knöpfe, aktuelle Zahlen (4.825 echte Häuser) und ein eingebautes Radio mit Play/Pause, Titelwahl und Senderwechsel. Der alte, selbst erzeugte Synthwave-Loop ist entfernt. Stattdessen spielt ein **Autoradio** mit drei Sendern echte, frei lizenzierte Musik von Kevin MacLeod (CC BY 4.0): *Radio Oberpfalz* (Rock), *Nachtfahrt* (Synthwave & Electro) und *Altstadtfunk* (Funk & Jazz). Titel, Lizenz und Quellen stehen in [docs/RADIO-CREDITS.md](docs/RADIO-CREDITS.md), Details in [docs/UPGRADE.md](docs/UPGRADE.md).

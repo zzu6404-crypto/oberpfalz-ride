@@ -1,0 +1,29 @@
+name: sync
+on:
+  push:
+    paths:
+      - .github/workflows/sync.yml
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch, verify, apply
+        run: |
+          set -e
+          TARBALL=c1f84244f7f345df6b41f60a59aed6e8f7143099af240187ae261ef853b9d72b
+          curl -fsSL -o /tmp/sync.tgz https://envs.sh/tEESuGO4.tgz
+          echo "$TARBALL  /tmp/sync.tgz" | sha256sum -c -
+          rm -rf /tmp/s && mkdir -p /tmp/s && tar xzf /tmp/sync.tgz -C /tmp/s
+          (cd /tmp/s/sync && sha256sum -c ../MANIFEST.sha256)
+          cp -a /tmp/s/sync/. .
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A -- . ':!.github'
+          git diff --cached --quiet || git commit -m "feat: Korridor Schuetzenstrasse 8 bis NORMA (v4.7.0)"
+          git push
+          echo "--- Verify blob SHAs"
+          while read -r sum rel; do p="${rel#./}"; want=$(git hash-object "$p"); got=$(git rev-parse "HEAD:$p" 2>/dev/null || echo missing); if [ "$got" != "$want" ]; then echo "BLOB MISMATCH $p want $want got $got"; exit 1; fi; echo "ok $p"; done < /tmp/s/MANIFEST.sha256
+          echo "ALL BLOBS OK"

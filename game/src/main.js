@@ -130,7 +130,7 @@ const grade = new ShaderPass({
 composer.addPass(grade);
 
 // ── Welt ──────────────────────────────────────────────────────────────
-// Jolt-Physik (WASM) vorbereiten; world bekommt das Modul für Collider, Verkehr und Trümmer
+// Jolt-Physik (WASM) vorbereiten; world bekommt das Modul für Häuser-Collider und Trümmer
 const phys = createPhysics();
 const world = createWorld(scene, phys);
 phys.init();
@@ -763,19 +763,7 @@ function stepPhysics(dt) {
     if (vel.impact > 3.2) onCrash(vel.impact);
   }
 
-  // Kollision mit Verkehr: enge Rechteck-Prüfung (yaw-genau) – das getroffene Auto wird in Jolt zum
-  // torkelnden Körper (phys.carHit), der Fahrer prallt entlang der Trennachse zurück
-  {
-    const hit = phys.carHit(nx, nz, player.vx, player.vz, world.cars);
-    if (hit) {
-      nx = hit.x; nz = hit.z;
-      const vn = player.vx * hit.ox + player.vz * hit.oz;
-      if (vn < 0) {
-        player.vx -= hit.ox * vn * 1.3; player.vz -= hit.oz * vn * 1.3;
-        if (hit.impact > 2.5) onCrash(hit.impact, true, hit.car.x - hit.ox * 1.2, hit.car.z - hit.oz * 1.2);
-      }
-    }
-  }
+  // Kein KI-Verkehr mehr (Version 4.6): es gibt keine Autos, gegen die der Fahrer prallen könnte.
   player.x = nx; player.z = nz;
 
   fx = Math.sin(player.yaw); fz = Math.cos(player.yaw);
@@ -869,14 +857,20 @@ function updateModel(dt) {
   const steerAngle = -player.steer * model.steerFactor;
   if (model.frontSteer) model.frontSteer.rotation.y = steerAngle;
   if (model.barSteer) model.barSteer.rotation.y = steerAngle;
-  // Federung (optisch): Nicken beim Bremsen/Gasgeben, Bremslicht heller, Scheinwerfer nach Tageszeit
-  // dt === 0 beim Ausrüsten vor dem ersten Bild: dann gibt es noch keine Steuerung
+  // Federung (optisch): Rahmen taucht in die Federn ein (chassis), die Räder bleiben auf der Fahrbahn.
+  // Bremslicht heller, Scheinwerfer nach Tageszeit. dt === 0 beim Ausrüsten vor dem ersten Bild.
   const braking = dt > 0 && controls.isDown('brake') && player.vLong > 0.6;
   const gas = dt > 0 && controls.isDown('gas') && player.grounded && !braking;
   const targetDive = braking ? 0.034 : gas ? -0.012 : 0;
   model.dive = (model.dive || 0) + (targetDive - (model.dive || 0)) * Math.min(1, 7 * dt);
-  model.lean.position.y = -Math.abs(model.dive) * 2.2;
-  model.lean.rotation.x = model.dive;
+  const targetSag = braking ? 0.055 : gas ? 0.012 : 0;
+  model.sag = (model.sag || 0) + (targetSag - (model.sag || 0)) * Math.min(1, 9 * dt);
+  if (model.chassis) {
+    model.chassis.position.y = -model.sag;      // Rahmen + Fahrer federn ein, Räder bleiben am Boden
+    model.chassis.rotation.x = model.dive;      // Bremsnicken / Gasstrecken
+  } else {
+    model.lean.rotation.x = model.dive;         // E-Roller: nur Nicken
+  }
   if (model.brakeMat) model.brakeMat.emissiveIntensity = braking ? 3.6 : 0.85;
   setHeadlightLevel(world.mode === 'nacht' ? 1 : world.mode === 'abend' ? 0.55 : 0.2);
   // Kontaktschatten folgt dem Fahrzeug, in der Luft blendet er aus
@@ -1075,15 +1069,7 @@ function drawMinimap() {
     mg.fillStyle = mg.strokeStyle;
     mg.beginPath(); mg.arc(cx, cy, 4.5, 0, Math.PI * 2); mg.fill();
   }
-  // Verkehr (graue Punkte) – die Autos melden sich über Jolt/NavMesh, sichtbar als leichte Bewegung
-  mg.fillStyle = '#c9cdd2';
-  for (const car of world.cars) {
-    if (!near(car.x, car.z, 6)) continue;
-    const x = TX(car.x), y = TZ(car.z);
-    if (x < 4 || x > W - 4 || y < 4 || y > H - 4) continue;
-    mg.fillRect(x - 2.2, y - 2.2, 4.4, 4.4);
-  }
-  // Spielerpfeil
+  // Spielerpfeil (kein KI-Verkehr mehr auf der Minimap)
   mg.save();
   mg.translate(W / 2, H / 2);
   mg.rotate(Math.PI - player.yaw);
@@ -1232,7 +1218,7 @@ function updatePerf(realDt) {
     `FPS ${Math.round(perf.frames / perf.t)}  ·  ${avg.toFixed(1)} ms (max ${perf.msMax.toFixed(0)})`,
     `Tick ${(perf.workSum / perf.frames).toFixed(1)} ms  ·  draw ${renderer.info.render.calls}  ·  tris ${(renderer.info.render.triangles / 1000).toFixed(0)}k`,
     `Jolt ${phys.ready ? 'an' : (phys.error ? 'Fehler: ' + phys.error : 'lädt')}  ·  Körper ${phys.stats().bodies}  ·  Häuser ${phys.stats().houses}  ·  Trümmer ${phys.stats().debris}`,
-    `NavMesh ${world.nav.ready ? 'an (' + world.nav.stats().tris + ' Dreiecke)' : (world.nav.error || 'lädt')}  ·  Häuser-LOD ${JSON.stringify(world.lodStats())}`,
+    `KI-Verkehr: aus (keine NPCs)  ·  Spielplätze ${world.playgroundStats.equipment} Geräte, ${world.playgroundStats.skipped} übersprungen  ·  Häuser-LOD ${JSON.stringify(world.lodStats())}`,
     `F1 = Messung an/aus`,
   ].join('\n');
   perf.msSum = 0; perf.msMax = 0; perf.frames = 0; perf.t = 0; perf.workSum = 0;

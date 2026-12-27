@@ -392,6 +392,7 @@ function signStyle(name, cat, seed) {
   if (n.includes('sparkasse')) return { bg: '#d8101f', bgTop: '#ee1c2c', fg: '#ffffff' };
   if (n.includes('raiffeisen') || n.includes('volksbank')) return { bg: '#f2c200', bgTop: '#ffd826', fg: '#141414' };
   if (n.includes('hypo') || n.includes('bank')) return { bg: '#0c2a5a', bgTop: '#123a78', fg: '#ffffff' };
+  if (/^dm[- ]/.test(n) || n.includes('dm-drogerie')) return { bg: '#0a3d91', bgTop: '#124fae', fg: '#f7c600' };
   if (cat === 'hotel') return { bg: '#1f3a2e', bgTop: '#2a4a3a', fg: '#f2dc9a', serif: true, border: '#c9a24a' };
   if (n.includes('eiscafe') || n.includes('café') || n.includes('cafe')) return { bg: '#fff1d8', bgTop: '#fff8ea', fg: '#9a2f2f', serif: true, border: '#d9a066' };
   if (cat === 'essen') return { bg: '#2a1f1a', bgTop: '#3a2a22', fg: '#ffe6b0', serif: true, border: '#8a6a3a' };
@@ -399,10 +400,30 @@ function signStyle(name, cat, seed) {
   const p = pal[(seed >>> 3) % pal.length];
   return { bg: p[0], bgTop: p[1], fg: p[2] };
 }
+// Logo nach Vorbild (nur für dieses private Projekt): Markenzeichen als Rundzeichen links neben dem Namen.
+// Keine Original-Grafiken – Farbe, Zeichen und Initialen sind aus Code gezeichnet (keine Wikimedia-Dateien nötig).
+function signMark(name, cat, st) {
+  const n = name.toLowerCase();
+  if (n.includes('sparkasse')) return { glyph: 'S', bg: '#ffffff', fg: '#d8101f', ring: '#ffffff' };
+  if (n.includes('apotheke')) return { glyph: 'A', bg: '#ffffff', fg: '#c8202a', ring: '#ffffff' };
+  if (n.includes('raiffeisen') || n.includes('volksbank')) return { glyph: 'VR', bg: '#e87722', fg: '#ffffff', ring: '#ffffff' };
+  if (n.includes('hypo')) return { glyph: 'H', bg: '#ffffff', fg: '#0c2a5a', ring: '#ffffff' };
+  if (n.includes('bank') || n.includes('postbank')) return { glyph: 'B', bg: '#ffffff', fg: '#0c2a5a', ring: '#ffffff' };
+  if (/^dm[- ]/.test(n) || n.includes('dm-drogerie')) return { glyph: 'dm', bg: '#f7c600', fg: '#0a3d91', ring: '#f7c600' };
+  if (n.includes('müller') || n.includes('mueller')) return { glyph: 'M', bg: '#ffffff', fg: '#e2001a', ring: '#ffffff' };
+  if (n.includes('rossmann')) return { glyph: 'R', bg: '#ffffff', fg: '#c8102e', ring: '#ffffff' };
+  if (n.includes('edeka')) return { glyph: 'E', bg: '#ffffff', fg: '#1d4f91', ring: '#ffd100' };
+  if (n.includes('rewe')) return { glyph: 'R', bg: '#ffffff', fg: '#cc071e', ring: '#ffffff' };
+  if (cat === 'hotel' || cat === 'essen' || st.serif) return null;
+  const words = name.split(/[\s&+.,-]+/).filter(Boolean);
+  const glyph = (words.length > 1 ? words[0][0] + words[1][0] : name.slice(0, 2)).toUpperCase();
+  return { glyph, bg: '#ffffff', fg: st.bg, ring: 'rgba(255,255,255,0.4)' };
+}
 function signTexture(name, cat, seed) {
   const c = document.createElement('canvas'); c.width = 512; c.height = 128;
   const g = c.getContext('2d');
   const st = signStyle(name, cat, seed);
+  const mark = signMark(name, cat, st);
   const grd = g.createLinearGradient(0, 0, 0, 128);
   grd.addColorStop(0, st.bgTop); grd.addColorStop(1, st.bg);
   g.fillStyle = grd; g.fillRect(0, 0, 512, 128);
@@ -410,10 +431,19 @@ function signTexture(name, cat, seed) {
   if (st.border) { g.strokeStyle = st.border; g.lineWidth = 10; g.strokeRect(6, 6, 500, 116); }
   g.textAlign = 'center'; g.textBaseline = 'middle';
   const fam = st.serif ? 'Georgia, "Times New Roman", serif' : '"Arial Black", "Segoe UI", Arial, sans-serif';
-  let size = 74;
-  do { g.font = `${st.serif ? '700' : '900'} ${size}px ${fam}`; size -= 4; } while (g.measureText(name).width > 456 && size > 20);
-  g.fillStyle = 'rgba(0,0,0,0.4)'; g.fillText(name, 258, 68);
-  g.fillStyle = st.fg; g.fillText(name, 256, 64);
+  if (mark) {
+    g.beginPath(); g.arc(76, 64, 42, 0, 6.2832);
+    g.fillStyle = mark.bg; g.fill();
+    g.lineWidth = 5; g.strokeStyle = mark.ring; g.stroke();
+    g.fillStyle = mark.fg;
+    g.font = `900 ${mark.glyph.length > 2 ? 30 : mark.glyph.length > 1 ? 38 : 56}px ${fam}`;
+    g.fillText(mark.glyph, 76, 67);
+  }
+  const cx = mark ? 318 : 256, maxW = mark ? 348 : 456;
+  let size = mark ? 66 : 74;
+  do { g.font = `${st.serif ? '700' : '900'} ${size}px ${fam}`; size -= 4; } while (g.measureText(name).width > maxW && size > 18);
+  g.fillStyle = 'rgba(0,0,0,0.4)'; g.fillText(name, cx + 2, 68);
+  g.fillStyle = st.fg; g.fillText(name, cx, 64);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   return t;

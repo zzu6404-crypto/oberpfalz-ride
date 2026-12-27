@@ -310,41 +310,43 @@ function buildMoto(v, lean, extras) {
   const rearZ = cruiser ? -0.82 : touring ? -0.74 : -0.72;
   const frontZ = cruiser ? 0.98 : touring ? 0.82 : 0.8;
 
-  // Räder
+  // Rahmen/Federungs-Masse (chassis) – federt ein, die Räder bleiben am Boden
+  const chassis = new THREE.Group(); lean.add(chassis);
+  // Hinterrad (bleibt am Boden, dreht um die Radachse)
   const rear = makeWheel(R, cruiser ? 0.2 : 0.17, 5, true);
   rear.position.set(0, R, rearZ);
   lean.add(rear);
   // Kennzeichen + Rücklicht + Blinker hinten
   const plate = box(0.2, 0.13, 0.02, matPlate(), 0, 0.62, rearZ - 0.42);
   plate.rotation.x = 0.25;
-  lean.add(plate);
+  chassis.add(plate);
   const tail = box(0.15, 0.045, 0.035, tailMat, 0, 0.9, rearZ - 0.24);
   tail.castShadow = false;
-  lean.add(tail);
-  for (const sx of [-1, 1]) lean.add(box(0.045, 0.03, 0.03, matAmber(), sx * 0.16, 0.86, rearZ - 0.2));
+  chassis.add(tail);
+  for (const sx of [-1, 1]) chassis.add(box(0.045, 0.03, 0.03, matAmber(), sx * 0.16, 0.86, rearZ - 0.2));
 
   // Schwinge + Federbein
-  for (const sx of [-1, 1]) lean.add(limb([sx * 0.105, 0.52, -0.12], [sx * 0.105, R, rearZ], 0.036, matMetal()));
-  lean.add(limb([0, 0.52, -0.05], [0, 0.86, -0.42], 0.042, matChrome()));
+  for (const sx of [-1, 1]) chassis.add(limb([sx * 0.105, 0.52, -0.12], [sx * 0.105, R, rearZ], 0.036, matMetal()));
+  chassis.add(limb([0, 0.52, -0.05], [0, 0.86, -0.42], 0.042, matChrome()));
   // Kette
-  lean.add(limb([0.115, 0.46, -0.2], [0.115, R + 0.03, rearZ + 0.02], 0.014, matDarkMetal()));
+  chassis.add(limb([0.115, 0.46, -0.2], [0.115, R + 0.03, rearZ + 0.02], 0.014, matDarkMetal()));
 
   // Motor / Batterie
   if (electric) {
-    lean.add(box(0.36, 0.44, 0.58, matDarkMetal(), 0, 0.55, 0.02));
-    for (let i = 0; i < 4; i++) lean.add(box(0.38, 0.025, 0.5, matMetal(), 0, 0.42 + i * 0.085, 0.02));
-    for (const sx of [-1, 1]) lean.add(box(0.014, 0.3, 0.44, accent, sx * 0.192, 0.56, 0.02));
+    chassis.add(box(0.36, 0.44, 0.58, matDarkMetal(), 0, 0.55, 0.02));
+    for (let i = 0; i < 4; i++) chassis.add(box(0.38, 0.025, 0.5, matMetal(), 0, 0.42 + i * 0.085, 0.02));
+    for (const sx of [-1, 1]) chassis.add(box(0.014, 0.3, 0.44, accent, sx * 0.192, 0.56, 0.02));
   } else {
-    lean.add(box(0.42, 0.36, 0.5, matDarkMetal(), 0, 0.53, 0.04));
-    for (let i = 0; i < 4; i++) lean.add(box(0.48, 0.03, 0.58, matMetal(), 0, 0.42 + i * 0.07, 0.06));
-    if (cruiser || touring) lean.add(ball(0.2, matMetal(), 0, 0.68, 0.12, 1.05, 0.8, 1.15));
+    chassis.add(box(0.42, 0.36, 0.5, matDarkMetal(), 0, 0.53, 0.04));
+    for (let i = 0; i < 4; i++) chassis.add(box(0.48, 0.03, 0.58, matMetal(), 0, 0.42 + i * 0.07, 0.06));
+    if (cruiser || touring) chassis.add(ball(0.2, matMetal(), 0, 0.68, 0.12, 1.05, 0.8, 1.15));
     // Krümmer
-    lean.add(limb([0.12, 0.42, 0.3], [0.2, 0.34, -0.2], 0.032, matMetal()));
+    chassis.add(limb([0.12, 0.42, 0.3], [0.2, 0.34, -0.2], 0.032, matMetal()));
   }
 
   // Rahmen
-  lean.add(limb([0, 0.95, frontZ - 0.24], [0, 0.6, -0.1], 0.045, matMetal()));
-  lean.add(limb([0, 0.93, frontZ - 0.24], [0, 1.0, 0.2], 0.05, matMetal()));
+  chassis.add(limb([0, 0.95, frontZ - 0.24], [0, 0.6, -0.1], 0.045, matMetal()));
+  chassis.add(limb([0, 0.93, frontZ - 0.24], [0, 1.0, 0.2], 0.05, matMetal()));
 
   // Auspuff
   if (!electric) {
@@ -352,164 +354,181 @@ function buildMoto(v, lean, extras) {
     ex.rotation.x = Math.PI / 2 - 0.14;
     ex.position.set(0.2, 0.46, -0.46);
     ex.castShadow = true;
-    lean.add(ex);
+    chassis.add(ex);
     const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.07, 12), matBlack());
     tip.rotation.x = Math.PI / 2 - 0.14;
     tip.position.set(0.2, 0.51, -0.8);
-    lean.add(tip);
+    chassis.add(tip);
     if (sport || !cruiser) {
       const ex2 = ex.clone();
       ex2.position.x = -0.2;
-      lean.add(ex2);
+      chassis.add(ex2);
     }
   }
 
   // Tank / Verkleidung
-  if (electric) lean.add(ball(0.2, body, 0, 0.96, 0.16, 1.08, 0.72, 1.7));
-  else if (cruiser) lean.add(ball(0.2, body, 0, 0.92, 0.22, 1.35, 0.82, 1.85));
-  else lean.add(ball(0.2, body, 0, 0.97, 0.18, 1.12, 0.78, 1.7));
+  if (electric) chassis.add(ball(0.2, body, 0, 0.96, 0.16, 1.08, 0.72, 1.7));
+  else if (cruiser) chassis.add(ball(0.2, body, 0, 0.92, 0.22, 1.35, 0.82, 1.85));
+  else chassis.add(ball(0.2, body, 0, 0.97, 0.18, 1.12, 0.78, 1.7));
   // Tankstreifen (Lack, kein Leuchten)
   for (const sx of [-1, 1]) {
     const s = box(0.012, 0.055, 0.44, accent, sx * 0.207, 0.99, 0.18);
     s.castShadow = false;
-    lean.add(s);
+    chassis.add(s);
   }
   // Tankdeckel
-  lean.add(box(0.07, 0.02, 0.07, matMetal(), 0, 1.1, 0.3));
+  chassis.add(box(0.07, 0.02, 0.07, matMetal(), 0, 1.1, 0.3));
   // Sitzbank + Heck
-  lean.add(box(0.34, 0.1, 0.6, matSeat(), 0, 0.88, -0.28));
-  lean.add(box(0.3, 0.075, 0.3, matSeat(), 0, 0.95, -0.72));
+  chassis.add(box(0.34, 0.1, 0.6, matSeat(), 0, 0.88, -0.28));
+  chassis.add(box(0.3, 0.075, 0.3, matSeat(), 0, 0.95, -0.72));
   const tailBody = box(0.26, 0.13, 0.42, body, 0, 0.92, -0.62);
   tailBody.rotation.x = 0.1;
-  lean.add(tailBody);
+  chassis.add(tailBody);
   // Soziusrasten
-  for (const sx of [-1, 1]) lean.add(limb([sx * 0.21, 0.8, -0.54], [sx * 0.3, 0.72, -0.56], 0.018, matMetal()));
+  for (const sx of [-1, 1]) chassis.add(limb([sx * 0.21, 0.8, -0.54], [sx * 0.3, 0.72, -0.56], 0.018, matMetal()));
 
-  // Lenker-Drehpunkt am Lenkkopf: Griffe, Spiegel, Scheinwerfer und Instrument drehen mit dem Vorderrad
-  const barPivot = new THREE.Group();
-  barPivot.position.set(0, 1.0, frontZ - 0.26);
-  const bars = new THREE.Group();
-  bars.position.set(0, -1.0, -(frontZ - 0.26));
-  barPivot.add(bars); lean.add(barPivot);
-  // Vorderrad + Gabel in Lenkgruppe
-  const steerG = new THREE.Group();
-  steerG.position.set(0, R, frontZ);
-  const front = makeWheel(R, 0.15, 5, true);
-  steerG.add(front);
-  const fender = box(0.17, 0.055, 0.64, body, 0, R + 0.035, 0.01);
-  steerG.add(fender);
+  // ── Vorderbau: EIN Lenkdrehpunkt am Lenkkopf (Steuerkopflager) ──
+  // Gabel, Vorderrad, Schutzblech, Gabelbrücken, Lenker, Armaturen, Scheinwerfer, Blinker, Spiegel
+  // und Scheibe hängen in `frontSteer` und drehen gemeinsam um die Lenkachse. Das Vorderrad ist
+  // ein eigenes Kind (`front`) und dreht sich um seine Radachse (X).
   const rake = sport ? -0.26 : cruiser ? -0.42 : -0.24;
+  const neckY = 1.06, neckZ = frontZ + rake;
+  const steerRoot = new THREE.Group();
+  steerRoot.position.set(0, neckY, neckZ);
+  lean.add(steerRoot);
+  const bars = new THREE.Group();                 // lokale Koordinaten = Lenkkopf-lokal (Ursprung = Drehpunkt)
+  steerRoot.add(bars);
+  const axleL = new THREE.Vector3(0, R - neckY, frontZ - neckZ);   // Vorderachse in Lenkkopf-Koordinaten
+  const dirF = new THREE.Vector3(0, -neckY, -rake).normalize();    // Gabelrichtung (Rad → Lenkkopf)
+  // Vorderrad + Schutzblech + Radachse
+  const front = makeWheel(R, 0.15, 5, true);
+  front.position.copy(axleL);
+  steerRoot.add(front);
+  const fender = box(0.17, 0.055, 0.66, body, 0, axleL.y + R + 0.035, axleL.z + 0.01);
+  steerRoot.add(fender);
+  // Gabel: Standrohre (Chrom) vom Rad bis zum Lenkkopf, Tauchrohre (dunkel) unten, Achsklemmung
   for (const sx of [-1, 1]) {
-    steerG.add(limb([sx * 0.098, 0.0, 0], [sx * 0.098, 0.72, rake], 0.032, matChrome()));
-    steerG.add(limb([sx * 0.098, 0.16, -0.04], [sx * 0.098, 0.5, rake * 0.8], 0.038, matDarkMetal()));
+    steerRoot.add(limb([sx * 0.098, axleL.y, axleL.z], [sx * 0.098, 0.0, 0.0], 0.03, matChrome()));
+    const s0 = axleL.clone().addScaledVector(dirF, 0.14); s0.x = sx * 0.098;
+    const s1 = axleL.clone().addScaledVector(dirF, 0.46); s1.x = sx * 0.098;
+    steerRoot.add(limb([s0.x, s0.y, s0.z], [s1.x, s1.y, s1.z], 0.042, matDarkMetal()));
+    steerRoot.add(ball(0.05, matBlack(), sx * 0.098, axleL.y, axleL.z, 1, 1.25, 1));
   }
-  // Bremszange vorn
-  steerG.add(limb([-0.115, R * 0.9, 0.02], [-0.115, R * 0.45, 0.1], 0.03, matAmber()));
+  // Gabelbrücken + Lenkkopfmutter
+  bars.add(box(0.27, 0.045, 0.1, matDarkMetal(), 0, 0.02, 0));
+  bars.add(box(0.25, 0.04, 0.09, matDarkMetal(), 0, -0.16, 0));
+  bars.add(box(0.1, 0.05, 0.1, matMetal(), 0, 0.075, 0));
+  // Bremszange vorn + Bremsschlauch
+  steerRoot.add(limb([-0.118, axleL.y + R * 0.78, axleL.z + 0.05], [-0.118, axleL.y + R * 0.4, axleL.z + 0.11], 0.032, matAmber()));
+  bars.add(limb([-0.11, 0.0, 0.03], [-0.12, axleL.y + R * 0.55, axleL.z + 0.12], 0.008, matBlack()));
 
-  // Lenker / Frontpartie je Stil
+  // Lenker / Frontpartie je Stil – alle Koordinaten sind Lenkkopf-lokal
   let grips;
   if (sport) {
-    const fairing = ball(0.2, body, 0, 0.86, 0.72, 1.55, 1.7, 2.2);
-    lean.add(fairing);
+    // Verkleidung + Scheibe bleiben am Rahmen; Scheinwerfer sitzen in der Frontmaske
+    chassis.add(ball(0.2, body, 0, 0.86, 0.72, 1.55, 1.7, 2.2));
     const scr = box(0.36, 0.32, 0.03, matGlass(), 0, 1.16, 0.74);
     scr.rotation.x = -0.85;
-    lean.add(scr);
+    chassis.add(scr);
     for (const sx of [-1, 1]) {
       const hl = box(0.075, 0.045, 0.03, headMat, sx * 0.075, 0.9, 0.95);
       hl.castShadow = false;
-      lean.add(hl);
-      lean.add(box(0.12, 0.02, 0.16, body, sx * 0.27, 0.82, 0.78));
-      // Spiegel + Stummel-Lenker (drehen mit)
-      bars.add(limb([sx * 0.24, 1.0, 0.66], [sx * 0.33, 1.1, 0.6], 0.012, matBlack()));
-      bars.add(ball(0.05, matBlack(), sx * 0.34, 1.12, 0.6, 1.3, 0.8, 0.5));
-      bars.add(limb([sx * 0.19, 0.98, 0.7], [sx * 0.26, 0.99, 0.6], 0.022, matBlack()));
+      chassis.add(hl);
+      chassis.add(box(0.12, 0.02, 0.16, body, sx * 0.27, 0.82, 0.78));
+      // Stummel-Lenker + Spiegel (drehen mit)
+      bars.add(limb([sx * 0.24, -0.06, 0.1], [sx * 0.33, 0.04, 0.04], 0.012, matBlack()));
+      bars.add(ball(0.05, matBlack(), sx * 0.34, 0.06, 0.04, 1.3, 0.8, 0.5));
+      bars.add(limb([sx * 0.19, -0.08, 0.14], [sx * 0.26, -0.07, 0.04], 0.022, matBlack()));
     }
-    addHeadlight(bars, 0, 0.92, 0.99, 9, 1.1);
+    addHeadlight(chassis, 0, 0.92, 0.99, 9, 1.1);
     grips = [[-0.26, 0.99, 0.58], [0.26, 0.99, 0.58]];
   } else if (cruiser) {
-    bars.add(limb([-0.42, 1.1, frontZ - 0.46], [0.42, 1.1, frontZ - 0.46], 0.02, matChrome()));
-    bars.add(limb([-0.46, 1.1, frontZ - 0.46], [-0.34, 1.1, frontZ - 0.46], 0.03, matRubber()));
-    bars.add(limb([0.34, 1.1, frontZ - 0.46], [0.46, 1.1, frontZ - 0.46], 0.03, matRubber()));
-    bars.add(ball(0.13, matChrome(), 0, 0.94, frontZ + 0.02, 1.15, 1.0, 0.65));
-    const hl = ball(0.11, headMat, 0, 0.94, frontZ + 0.09, 1.05, 0.9, 0.3);
+    bars.add(limb([-0.42, 0.04, -0.04], [0.42, 0.04, -0.04], 0.02, matChrome()));
+    bars.add(limb([-0.46, 0.04, -0.04], [-0.34, 0.04, -0.04], 0.03, matRubber()));
+    bars.add(limb([0.34, 0.04, -0.04], [0.46, 0.04, -0.04], 0.03, matRubber()));
+    bars.add(ball(0.13, matChrome(), 0, -0.12, 0.44, 1.15, 1.0, 0.65));
+    const hl = ball(0.11, headMat, 0, -0.12, 0.51, 1.05, 0.9, 0.3);
     hl.castShadow = false;
     bars.add(hl);
     for (const sx of [-1, 1]) {
-      bars.add(limb([sx * 0.3, 1.08, frontZ - 0.46], [sx * 0.4, 1.22, frontZ - 0.52], 0.012, matChrome()));
-      bars.add(ball(0.05, matChrome(), sx * 0.41, 1.24, frontZ - 0.52, 1.3, 0.8, 0.5));
+      bars.add(limb([sx * 0.3, 0.02, -0.04], [sx * 0.4, 0.16, -0.1], 0.012, matChrome()));
+      bars.add(ball(0.05, matChrome(), sx * 0.41, 0.18, -0.1, 1.3, 0.8, 0.5));
+      bars.add(box(0.05, 0.03, 0.03, matAmber(), sx * 0.2, -0.18, 0.42));
     }
-    addHeadlight(bars, 0, 0.94, frontZ + 0.16, 8, 1.25);
+    addHeadlight(bars, 0, -0.12, 0.58, 8, 1.25);
     grips = [[-0.42, 1.1, frontZ - 0.46], [0.42, 1.1, frontZ - 0.46]];
   } else {
-    const barY = 1.08;
-    const barZ = frontZ - 0.3;
+    const barY = 0.02, barZ = -0.06;
     bars.add(limb([-0.33, barY, barZ], [0.33, barY, barZ], 0.02, matBlack()));
     bars.add(limb([-0.36, barY, barZ], [-0.25, barY, barZ], 0.03, matRubber()));
     bars.add(limb([0.25, barY, barZ], [0.36, barY, barZ], 0.03, matRubber()));
-    bars.add(limb([0, 0.97, frontZ - 0.28], [0, barY, barZ], 0.035, matMetal()));
-    bars.add(ball(0.11, matBlack(), 0, 0.95, frontZ - 0.02, 1.1, 0.95, 0.75));
-    const hl = ball(0.085, headMat, 0, 0.95, frontZ + 0.04, 1.0, 0.85, 0.35);
+    bars.add(limb([0, -0.09, -0.04], [0, barY, barZ], 0.035, matMetal()));
+    bars.add(ball(0.11, matBlack(), 0, -0.11, 0.22, 1.1, 0.95, 0.75));
+    const hl = ball(0.085, headMat, 0, -0.11, 0.28, 1.0, 0.85, 0.35);
     hl.castShadow = false;
     bars.add(hl);
     // Spiegel
     for (const sx of [-1, 1]) {
       bars.add(limb([sx * 0.28, barY + 0.02, barZ], [sx * 0.36, barY + 0.16, barZ - 0.04], 0.011, matBlack()));
       bars.add(ball(0.055, matBlack(), sx * 0.37, barY + 0.19, barZ - 0.04, 1.35, 0.85, 0.45));
+      bars.add(box(0.05, 0.03, 0.03, matAmber(), sx * 0.14, -0.16, 0.26));
     }
-    // Blinker vorn
-    for (const sx of [-1, 1]) bars.add(box(0.05, 0.03, 0.03, matAmber(), sx * 0.14, 0.9, frontZ + 0.02));
-    addHeadlight(bars, 0, 0.95, frontZ + 0.12, 8.5, 1.15);
+    addHeadlight(bars, 0, -0.11, 0.36, 8.5, 1.15);
     if (touring) {
-      const scr = box(0.62, 0.5, 0.03, matGlass(), 0, 1.36, frontZ - 0.26);
+      const scr = box(0.62, 0.5, 0.03, matGlass(), 0, 0.3, -0.02);
       scr.rotation.x = -0.32;
       bars.add(scr);
-      for (const sx of [-1, 1]) {
-        lean.add(box(0.24, 0.36, 0.52, body, sx * 0.38, 0.76, -0.74));
-      }
+      for (const sx of [-1, 1]) chassis.add(box(0.24, 0.36, 0.52, body, sx * 0.38, 0.76, -0.74));
     }
-    grips = [[-0.36, barY, barZ], [0.36, barY, barZ]];
+    grips = [[-0.36, 1.08, frontZ - 0.3], [0.36, 1.08, frontZ - 0.3]];
   }
-  addLightPool(lean, frontZ + 3.4, 2.3);
+  // Griffgewichte an den Lenkerenden (lokal)
+  const gw = sport ? [0.3, -0.07, 0.04] : cruiser ? [0.475, 0.04, -0.04] : [0.38, 0.02, -0.06];
+  bars.add(ball(0.026, matMetal(), -gw[0], gw[1], gw[2]));
+  bars.add(ball(0.026, matMetal(), gw[0], gw[1], gw[2]));
 
-  // ── Zusatzdetails für alle Baustile ──
+  // Lichtfleck auf der Fahrbahn (bleibt am Rahmen)
+  addLightPool(lean, frontZ + 3.4, 2.3);
+  // ── Zusatzdetails für alle Baustile (Rahmen-Teil = chassis) ──
   // Fußrasten + Rahmendreieck
   for (const sx of [-1, 1]) {
-    lean.add(limb([sx * 0.17, 0.44, 0.06], [sx * 0.3, 0.43, 0.04], 0.02, matDarkMetal()));
-    lean.add(limb([sx * 0.12, 0.86, 0.28], [sx * 0.15, 0.52, 0.06], 0.024, matDarkMetal()));
+    chassis.add(limb([sx * 0.17, 0.44, 0.06], [sx * 0.3, 0.43, 0.04], 0.02, matDarkMetal()));
+    chassis.add(limb([sx * 0.12, 0.86, 0.28], [sx * 0.15, 0.52, 0.06], 0.024, matDarkMetal()));
   }
   // Kühler mit Lamellen (außer Cruiser / Elektro)
   if (!electric && !cruiser) {
-    lean.add(box(0.38, 0.3, 0.07, matDarkMetal(), 0, 0.63, frontZ - 0.3));
-    for (let i = 0; i < 5; i++) lean.add(box(0.34, 0.02, 0.075, matMetal(), 0, 0.53 + i * 0.05, frontZ - 0.3));
+    chassis.add(box(0.38, 0.3, 0.07, matDarkMetal(), 0, 0.63, frontZ - 0.3));
+    for (let i = 0; i < 5; i++) chassis.add(box(0.34, 0.02, 0.075, matMetal(), 0, 0.53 + i * 0.05, frontZ - 0.3));
   }
-  // Heckinnenfender (Spritzschutz über dem Hinterrad) + Kettenblatt
+  // Heck: Innenfender, kurzes Schutzblech, Kettenblatt, Kettenschutz
   const hug = box(0.21, 0.045, 0.46, matBlack(), 0, R + 0.27, rearZ + 0.14);
-  hug.rotation.x = 0.55; lean.add(hug);
-  lean.add(limb([0.115, 0.36, rearZ], [0.115, 0.52, rearZ + 0.14], 0.018, matDarkMetal()));
+  hug.rotation.x = 0.55; chassis.add(hug);
+  const rfend = box(0.19, 0.05, 0.4, body, 0, 0.89, rearZ - 0.02);
+  rfend.rotation.x = 0.32; chassis.add(rfend);
+  chassis.add(limb([0.115, 0.36, rearZ], [0.115, 0.52, rearZ + 0.14], 0.018, matDarkMetal()));
   if (!electric) {
     const sprocket = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.105, 0.018, 16), matMetal());
-    sprocket.rotation.z = Math.PI / 2; sprocket.position.set(0.112, R, rearZ); lean.add(sprocket);
-    lean.add(limb([0.125, 0.52, -0.2], [0.125, R + 0.09, rearZ], 0.012, matDarkMetal())); // Kettenoberteil
+    sprocket.rotation.z = Math.PI / 2; sprocket.position.set(0.112, R, rearZ); sprocket.castShadow = true; chassis.add(sprocket);
+    chassis.add(limb([0.125, 0.52, -0.2], [0.125, R + 0.09, rearZ], 0.012, matDarkMetal()));
+    const cguard = box(0.03, 0.07, 0.56, matBlack(), 0.15, 0.5, (rearZ - 0.2) / 2);
+    cguard.rotation.x = -0.2; chassis.add(cguard);
   }
-  // Cockpit / Instrument (außer Sport-Verkleidung, dort schon vorhanden)
+  // Cockpit / Instrument (dreht mit dem Lenker, außer Sport-Verkleidung)
   if (!sport) {
-    const dashY = cruiser ? 1.13 : 1.115;
-    const dashZ = cruiser ? frontZ - 0.5 : frontZ - 0.33;
-    lean.add(ball(0.06, matBlack(), 0, dashY, dashZ, 1.35, 0.7, 0.65));
+    const dashY = cruiser ? 0.07 : 0.055, dashZ = cruiser ? -0.08 : -0.09;
+    bars.add(ball(0.06, matBlack(), 0, dashY, dashZ, 1.35, 0.7, 0.65));
     const scr = box(0.075, 0.008, 0.05, matGlass(), 0, dashY + 0.042, dashZ + 0.012);
-    scr.rotation.x = -0.35; scr.castShadow = false; lean.add(scr);
+    scr.rotation.x = -0.35; scr.castShadow = false; bars.add(scr);
   }
-  // Gabelfaltenbälge / Gabelbrücke vorn
-  for (const sx of [-1, 1]) lean.add(ball(0.04, matDarkMetal(), sx * 0.098, R + 0.36, frontZ - 0.06, 1, 1.3, 1));
-  // Griffgewichte
-  lean.add(ball(0.026, matMetal(), grips[0][0] - Math.sign(grips[0][0]) * 0.035, grips[0][1], grips[0][2]));
-  lean.add(ball(0.026, matMetal(), grips[1][0] + Math.sign(grips[1][0]) * 0.035, grips[1][1], grips[1][2]));
-  // Warnblinker / Soziusgriff hinten
-  lean.add(limb([-0.2, 0.86, -0.86], [0.2, 0.86, -0.86], 0.018, matMetal()));
-  for (const sx of [-1, 1]) lean.add(limb([sx * 0.19, 0.86, -0.86], [sx * 0.14, 0.88, -0.74], 0.018, matMetal()));
+  // Soziusgriff hinten
+  chassis.add(limb([-0.2, 0.86, -0.86], [0.2, 0.86, -0.86], 0.018, matMetal()));
+  for (const sx of [-1, 1]) chassis.add(limb([sx * 0.19, 0.86, -0.86], [sx * 0.14, 0.88, -0.74], 0.018, matMetal()));
 
-  addRider(lean, accent, { pose: cruiser ? 'cruiser' : 'seat', grips, accent: v.accent });
-  return { wheels: [rear, front], frontSteer: steerG, barSteer: barPivot, steerFactor: 0.34, brakeMat: tailMat, headMat, riderY: 1.0 };
+  // Fahrer sitzt auf dem Rahmen (federt mit), Hände an den Griffen
+  const rider = addRider(lean, accent, { pose: cruiser ? 'cruiser' : 'seat', grips, accent: v.accent });
+  chassis.add(rider);
+  // Rückgabe: frontSteer = Lenkdrehpunkt am Lenkkopf, wheels = [Hinterrad, Vorderrad], chassis = Federungs-Masse
+  return { wheels: [rear, front], frontSteer: steerRoot, steerFactor: 0.34, brakeMat: tailMat, headMat, riderY: 1.0, chassis };
 }
 
 // ── öffentliche Fabrik ──────────────────────────────────────────────────

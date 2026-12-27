@@ -7,10 +7,9 @@ import { RAW } from './city-data.js';
 import { mulberry32, LIMIT, segDist, segProject, decodeCity } from './world-util.js';
 import { radialTexture } from './models.js';
 import { sharedMats, hazardTexture, tuftTexture, flowerTexture } from './world-tex.js';
-import { createNav } from './nav.js';
 import { createPhysics } from './physics.js';
 import { createAtmosphere } from './world-atmo.js';
-import { createTraffic, makeCarGeos } from './world-traffic.js';
+import { makeCarGeos } from './world-traffic.js';
 import { createPlaygrounds, PG_SITES } from './playgrounds.js';
 import { addStreetProps } from './world-props.js';
 import { makeRoadIndex, plazaSites, auditProps } from './street-rules.js';
@@ -1245,25 +1244,27 @@ export function createWorld(scene, phys = null) {
     }
   }
 
-  // ── Verkehr ──
-  const routes = [];
-  for (const rd of CITY.roads) {
-    if (!rd.n || rd.c > 2 || rd.p.length < 2) continue;
-    const cum = [0]; let len = 0;
-    for (let i = 1; i < rd.p.length; i++) { len += Math.hypot(rd.p[i][0] - rd.p[i - 1][0], rd.p[i][1] - rd.p[i - 1][1]); cum.push(len); }
-    if (len > 110) routes.push({ pts: rd.p, cum, len, w: rd.w });
-  }
-  // Recast-NavMesh aus allen Straßenflächen (Block C #27): Routen/Ausweichen für den Verkehr
-  // Echte 3D-Spielplätze (OSM leisure=playground) – stehen unabhängig vom Foto-LOD immer in der Szene
-  const playgrounds = createPlaygrounds(scene);
-  void playgrounds;
-  const nav = createNav(CITY.roads.map((rd) => ({ pts: rd.p, w: rd.w })));
-  const { cars, updateTraffic } = createTraffic(scene, routes, mulberry32(77), nav, phys);
+  // ── Kein KI-Verkehr und keine NPCs (Version 4.6): die Straßen gehören dem Spieler. ──
+  // Die Autos aus world-traffic.js werden nur noch als parkende Karosserien (makeCarGeos) gebaut.
+  const cars = [];
+  // NavMesh-Stub: bleibt für die Debug-Anzeige vorhanden, Recast läuft nicht mehr (spart Startzeit und Speicher).
+  const nav = { ready: false, error: null, stats: () => ({ tris: 0 }), destroy: () => {} };
+
+  // ── Echte 3D-Spielplätze (OSM leisure=playground) ──
+  // Jedes Gerät und jeder Zaunabschnitt wird gegen Fahrbahn und Häuser geprüft; was kollidiert, wird nicht gebaut.
+  const pgAudit = [];
+  const inWorld = (x, z) => x > LIMIT.xMin + 4 && x < LIMIT.xMax - 4 && z > LIMIT.zMin + 4 && z < LIMIT.zMax - 4;
+  const pgOk = (x, z, r) => inWorld(x, z) && roadIndex.carEdge(x, z) >= 0.9 && roadIndex.edge(x, z) >= 0.35 && !nearHouse(x, z, 0.4 + r * 0.2);
+  const pgFenceOk = (x, z) => inWorld(x, z) && roadIndex.carEdge(x, z) >= 0.25 && roadIndex.edge(x, z) >= 0.05 && !nearHouse(x, z, 0.15);
+  const playgrounds = createPlaygrounds(scene, {
+    ok: pgOk, okFence: pgFenceOk,
+    audit: (it) => { propAudit.push(it); pgAudit.push(it); },
+  });
+  const pgStats = playgrounds.userData.stats;
   if (phys) { phys.setHouses(blds); }
 
   function update(dt, time, px = 0, pz = 0, camera = null) {
     stream(px, pz);
-    updateTraffic(dt);
     atmo.update(dt);
     if (treeLeafMat.userData.sh) treeLeafMat.userData.sh.uniforms.uWind.value = time;
     if (tuftMat.userData.sh) tuftMat.userData.sh.uniforms.uWind.value = time;
@@ -1283,13 +1284,15 @@ export function createWorld(scene, phys = null) {
     getColliders, getBoxColliders, resolveCollision, isOnRoad, nearestRoadPoint, stream, streamStats, lodStats,
     cars, pickups, ramps, missionSpots, deliveryPoints, intersections, landmarks: famous,
     blds, areas, roads: CITY.roads, pois: CITY.pois, waters: CITY.waters, rails: CITY.rails,
-    update, setAtmosphere, districtOf, geoAt, nav, phys, playgrounds: PG_SITES, propStats,
+    update, setAtmosphere, districtOf, geoAt, nav, phys, playgrounds: PG_SITES, playgroundStats: pgStats, propStats,
     roadIndex, plazaSites: plazas,
-    // Prüfung: alle gesetzten Möbel gegen die Fahrbahnkanten (muss 0 Verstöße liefern)
-    layoutAudit: () => ({ props: propAudit.length, violations: auditProps(roadIndex, propAudit), fountains: plazas, crosswalks: crossCount }),
+    // Prüfung: alle gesetzten Möbel und Spielgeräte gegen die Fahrbahnkanten (muss 0 Verstöße liefern)
+    layoutAudit: () => ({ props: propAudit.length, violations: auditProps(roadIndex, propAudit), fountains: plazas, crosswalks: crossCount, playgrounds: pgStats }),
+    // Prüfung der Spielplätze: kein Gerät und kein Zaun auf Fahrbahn oder im Haus (muss 0 Verstöße liefern)
+    playgroundAudit: () => ({ stats: pgStats, violations: auditProps(roadIndex, pgAudit) }),
     limit: WORLD_LIMIT,
-    // Entsorgung: Häuser-Modelle und NavMesh freigeben (Degradations-Check)
-    dispose: () => { for (const m of models.values()) disposeNearModel(m); models.clear(); nav.destroy && nav.destroy(); },
+    // Entsorgung: Häuser-Modelle freigeben (Degradations-Check)
+    dispose: () => { for (const m of models.values()) disposeNearModel(m); models.clear(); },
     sunOffset: new THREE.Vector3(0, 140, 0), sunDir: new THREE.Vector3(0, 1, 0), baseBloom: 0.1, mode: 'abend',
   };
   return api;

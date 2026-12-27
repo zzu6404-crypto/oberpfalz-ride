@@ -16,6 +16,10 @@
 
 ---
 
+## Version 4.6 – echte Spielplätze, ruhige Straßen, neues Motorrad
+
+Die drei Fokus-Spielplätze stehen jetzt auf ihren echten OpenStreetMap-Flächen: Ringstraße 1 (1.643 m²), Residenzplatz nahe Sparkasse (1.045 m²) und Kapuzinerstraße/Ludwigshain (1.166 m²). Dazu kommen der Wasserspielplatz und zwei kleine Plätze. Geräte und Zäune werden nur innerhalb der echten Platzfläche aufgestellt und gegen Fahrbahn, Gehweg und Häuser geprüft; auf normalen Wiesen steht kein Gerät. KI-Verkehr und NavMesh sind entfernt, es gibt keine NPCs mehr; parkende Autos bleiben. Das Motorrad hat einen neuen Aufbau: Rahmen und Fahrer federn als eigene Masse ein, Gabel, Vorderrad, Lenker, Scheinwerfer und Spiegel drehen gemeinsam um den Lenkkopf, die Räder haben eigene Drehpunkte, dazu Bremslicht und Scheinwerferkegel. Ladenschilder tragen eine in Code gezeichnete Logo-Runde nach Vorbild. Prüfungen, offene Punkte und die nächsten Schritte stehen in [STATUS.md](STATUS.md), Details in [docs/UPGRADE.md](docs/UPGRADE.md).
+
 ## Version 4.5 – saubere Straßen, dichte Wände, bessere Fahrzeuge
 
 Die Fahrbahn ist jetzt wieder eine Fahrbahn: Der Asphalt hat keine Kachel-Fugen mehr, ist dunkler als der Gehweg und bekommt eine helle Bordsteinkante. Zebrastreifen liegen nur noch hinter dem Kreuzungskasten und nur an Auto-Straßen. Ein neuer Straßenindex (`game/src/street-rules.js`) prüft vor jedem Möbel den Abstand zur Fahrbahn: Brunnen stehen nur noch auf festen Fußgängerplätzen (Münsterplatz, Hofplan, …), Laternen, Schilder, Poller, Parkbänke und parkende Autos nicht mehr in Kreuzungen oder auf fremden Fahrbahnen. Die Prüfung `world.layoutAudit()` meldet 0 Verstöße.
@@ -36,7 +40,7 @@ Oberpfalz Ride ist ein 3D-Open-World-Spiel für den Browser und für Android. Du
 
 Das Spielgebiet ist 1,3 km breit und enthält rund 4.700 echte Häuser und 98 benannte Straßen. Jedes Haus hat seine echte Größe, seinen echten Grundriss, seine echte Dachform und seine echte Dachfarbe aus dem Luftbild. 45 Fahrzeuge stehen in der Garage: 20 echte E-Roller und 25 Motorräder, jedes mit eigenen Fahrwerten. Kurierfahrten, Zeitrennen, ein Tempoblitz, 42 Energiezellen und 6 Sprungrampen bringen Guthaben und Ruf. Das HUD zeigt Straße und Hausnummer, die Minimap die nächsten Straßen und Häuser.
 
-Modelle, Texturen, Himmel, Licht und die Fahrgeräusche sind aus Code erzeugt. Dazu kommen die Musikdateien im Radio (neun MP3, zusammen ca. 22 MB) und die eingebettete Schrift Barlow Condensed (SIL OFL). Alles liegt im Build, es gibt keine CDNs und keinen Netzbedarf. Der Stadtplan und die Häuser stecken als kompakte Dateien im Build. Das Spiel ist ein Prototyp, kein fertiges GTA: Fußgänger, Polizei und Mehrspieler fehlen.
+Modelle, Texturen, Himmel, Licht und die Fahrgeräusche sind aus Code erzeugt. Dazu kommen die Musikdateien im Radio (neun MP3, zusammen ca. 22 MB) und die eingebettete Schrift Barlow Condensed (SIL OFL). Alles liegt im Build, es gibt keine CDNs und keinen Netzbedarf. Der Stadtplan und die Häuser stecken als kompakte Dateien im Build. Das Spiel ist ein Prototyp, kein fertiges GTA: KI-Verkehr, Fußgänger, Polizei und Mehrspieler fehlen.
 
 ---
 
@@ -51,7 +55,7 @@ Modelle, Texturen, Himmel, Licht und die Fahrgeräusche sind aus Code erzeugt. D
 | **Karte** | Stadtkarte mit <kbd>K</kbd> oder <kbd>Tab</kbd>: ganz Neumarkt mit Straßennamen, Gebäuden, Rathaus, Kirchen, Parks, Kanal, Bahnlinie, Aufträgen, Energiezellen und dem Start an der Schützenstraße 8. Die Minimap zeigt echte Straßen, Häuser, Parks, die aktuelle Straße und eine Linie zum Ziel. Das HUD nennt Straße und Hausnummer aus OpenStreetMap, zum Beispiel „Schützenstraße 8“. |
 | **Aufträge** | Kurierfahrt, Zeitrennen mit 4 Checkpoints, Tempoblitz. 6 Auftragsorte an echten Punkten: Rathaus, Bahnhof, Ingolstädter Straße, Maybach-Museum, Reitstadel, St. Jobst. 42 Energiezellen, 6 Rampen mit Sprungbonus. Jede Rufstufe bringt 12 % mehr Guthaben für Aufträge, Zellen und Sprünge. |
 | **Garage** | 45 Fahrzeuge ansehen, kaufen und wählen. Guthaben und Rufstufe steigen mit Aufträgen, Zellen und Sprüngen. Ein Hinweis im HUD zeigt das nächste fehlende Fahrzeug und wie viel Guthaben noch fehlt. |
-| **Fahren** | Arcade-Physik mit 120 Schritten pro Sekunde: Drift mit <kbd>Leertaste</kbd>, Boost mit <kbd>Shift</kbd>, Schräglage, Sprünge, Kollision mit Häusern (echte LoD2-Grundrisse) und Verkehr. Die Bremse bringt den Wagen zuerst zum Stand; rückwärts geht es erst nach kurzem Halten. Gras und Gehwege bremsen stärker als Asphalt. |
+| **Fahren** | Arcade-Physik mit 120 Schritten pro Sekunde: Drift mit <kbd>Leertaste</kbd>, Boost mit <kbd>Shift</kbd>, Schräglage, Sprünge, Kollision mit Häusern (echte LoD2-Grundrisse). Kein KI-Verkehr und keine NPCs. Die Bremse bringt den Wagen zuerst zum Stand; rückwärts geht es erst nach kurzem Halten. Gras und Gehwege bremsen stärker als Asphalt. |
 | **Steuerung** | Tasten frei belegbar (ändern, entfernen, zurücksetzen), Gamepad per USB/Bluetooth (linker Stick lenkt, RT Gas, LT Bremse), Lenkung wählbar: Knöpfe, Handy neigen oder Bildschirm-Lenkrad. Touch-Knöpfe für Handy und APK lassen sich verschieben, ausblenden oder dazuholen (z. B. Bremse, Hupe, Pause). Alles wird automatisch gespeichert. |
 | **Ton** | Motor, Wind, Hupe und Crash aus der Web Audio API. Dazu ein **Autoradio** mit drei Sendern und echter, frei lizenzierter Musik von Kevin MacLeod (CC BY 4.0): Radio Oberpfalz (Rock), Nachtfahrt (Synthwave & Electro), Altstadtfunk (Funk & Jazz). Senderwechsel auf dem Titelbild, im HUD-Knopf „Radio“ oder in der Pause; Radio an/aus in der Pause. [Credits](docs/RADIO-CREDITS.md) |
 | **Speichern** | Guthaben, Garage und Zellen bleiben im localStorage erhalten. |
@@ -65,6 +69,10 @@ Modelle, Texturen, Himmel, Licht und die Fahrgeräusche sind aus Code erzeugt. D
   <tr><td><img src="docs/01-abend-schuetzenstrasse.jpg" width="720" alt="Abendlicht auf der Schützenstraße 8 in Neumarkt"></td></tr>
   <tr><td><img src="docs/02-altstadt-tag.jpg" width="720" alt="Altstadt von Neumarkt bei Tag mit Ziegeldächern"></td></tr>
   <tr><td><img src="docs/03-nacht-altstadt.jpg" width="720" alt="Nacht in der Altstadt mit Laternenlicht und Scheinwerfer"></td></tr>
+  <tr><td><img src="docs/04-spielplatz-ringstrasse.jpg" width="720" alt="Spielplatz Ringstraße mit Türmen, Schaukeln und Zaun"></td></tr>
+  <tr><td><img src="docs/05-spielplatz-residenzplatz.jpg" width="720" alt="Spielplatz Residenzplatz mit Tipi, Korbschaukel und Trampolin"></td></tr>
+  <tr><td><img src="docs/06-spielplatz-ludwigshain.jpg" width="720" alt="Spielplatz Kapuzinerstraße/Ludwigshain mit Korbschaukel, Karussell und Rutschenturm"></td></tr>
+  <tr><td><img src="docs/07-ringstrasse-nacht.jpg" width="720" alt="Spielplatz Ringstraße bei Nacht mit Scheinwerferkegel und Bremslicht"></td></tr>
 </table>
 
 ---
@@ -85,7 +93,7 @@ Die APK liegt nur unter [Releases](../../releases/latest).
 - Welt: Straßen, Flächen und POIs aus OpenStreetMap, Häuser aus LoD2 Bayern (Kachel 678_5460, 4.707 Gebäude im Umkreis von 920 m), Dachfarben aus DOP20. Nullpunkt Schützenstraße 8. Erzeugt mit `tools/build-neumarkt.mjs` und `tools/build-lod2.mjs`. Der Workflow `city-data.yml` lädt LoD2 und DOP20 und baut die Häuserdateien neu.
 - Fassaden: drei prozedurale Fassadentypen (Altstadthaus, modernes Wohnen/Büro, Laden/Gewerbe) plus schmucklose Wände für Garagen und Schuppen. Fenster sind 4 Achsen × 4 Geschosse je Textur; die Fassadenfarbe kommt je Haus aus einer Palette nach Gebäudeart. Fassadenfarben, Fenster und Türen sind also nicht eins zu eins.
 - Streaming: 80-m-Kacheln, Ladekreis 280 m, Cache höchstens 72 Kacheln, gemergte Geometrien je Kachel, Instanced Meshes für Bäume und Autos.
-- Build-Größe: rund 2,6 MB in `dist/` (gzip ca. 1,1 MB). Die Häuserdaten sind ca. 1,6 MB JavaScript (6 Dateien), die Straßendaten ca. 78 KB. Das gesamte Projekt bleibt mit Abstand unter dem Budget von 5 GB.
+- Build-Größe: JavaScript-Bundle ca. 6,6 MB (gzip ca. 2,2 MB), dazu Radio-Musik (ca. 22 MB) und Haus-Bildatlas. Das gesamte Projekt bleibt mit Abstand unter dem Budget von 5 GB.
 - Himmel: eigener Shader, PMREM-Umgebungskarte, ACES-Tonemapping, dezenter Bloom, PCF-Schatten.
 - Debug-Schnittstelle für Tests: `window.__game` mit `state()`, `press()`, `release()`, `step()`, `render()`, `teleport()`, `equip()`, `startMissionForTest()`, `openMap()`, `setAtmo()`, `setQuality()`.
 - Android: Capacitor 7, gebaut in `.github/workflows/android.yml` mit `gradlew assembleDebug`.
@@ -115,7 +123,10 @@ game/
   src/map-draw.js       Zeichnet die Stadtkarte
   src/world-tex.js      Texturen (Canvas): Fassaden, Asphalt, Schilder
   src/world-atmo.js     Himmel, Wolken, Lichtstimmungen
-  src/world-traffic.js  Verkehr auf den Straßen
+  src/playgrounds.js    Spielplätze: Geräte, Zäune, gebündeltes Zeichnen
+  src/playground-layout.js  Aufstellung nur in der echten OSM-Fläche
+  src/playgrounds-data.js   Echte Spielplatz-Flächen aus OpenStreetMap (erzeugt)
+  src/world-traffic.js  Karosserie für parkende Autos (kein KI-Verkehr)
   src/models.js         Fahrzeuge und Fahrer aus Grundkörpern
   src/vehicles.js       45 Fahrzeuge mit Werten
   src/audio.js          Motor, Wind, Hupe, Crash (WebAudio)
@@ -124,10 +135,13 @@ game/
   src/fonts/            Barlow Condensed (SIL OFL) für die Überschrift
   src/style.css         Oberfläche
   capacitor.config.json Android-Hülle
-docs/                   Banner und Screenshots
+docs/                   Banner, Screenshots und Upgrade-Notizen
+STATUS.md               Stand, offene Bugs, nächste Schritte
 .github/workflows/      APK-Build, Screenshots, Häuserdaten aus LoD2/DOP20
 tools/build-neumarkt.mjs Baut Straßen, Flächen, Adressen, POIs aus OpenStreetMap
 tools/build-lod2.mjs    Baut die Häuser aus LoD2 Bayern und die Dachfarben aus DOP20
+tools/build-playgrounds.mjs  Baut die Spielplatz-Flächen aus OpenStreetMap
+tools/check-city.mjs    Statische Prüfung: Häuser, Brunnen, Spielplätze, Motorrad-Rig
 ```
 
 </details>

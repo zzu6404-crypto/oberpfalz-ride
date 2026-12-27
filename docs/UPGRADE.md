@@ -282,3 +282,58 @@ Schützenstraße (Nacht, Scheinwerfer/Bremslicht). **Nicht geprüft:** FPS auf e
 (Cloud-Browser ohne GPU: 0,5 fps), Fahren mit dem Finger auf dem Handy, APK auf einem echten Gerät,
 Sichtprüfung der Kirche Münster aus der Nähe, Sichtprüfung des schmaleren Lichtkegels nach der
 letzten Anpassung (nur noch einmal gebaut, nicht erneut aufgenommen).
+
+## Nachtrag 4.8 – Stadt-Update: echte Spielplätze, kein KI-Verkehr, neues Motorrad (Version 4.6.0)
+
+**Spielplätze aus echten OSM-Flächen.** `tools/build-playgrounds.mjs` liest die Rohdaten
+(`game/osm/raw/osm-ways.json`, Korridor Bahnhof–NeuerMarkt) und erzeugt `game/src/playgrounds-data.js`
+mit 6 öffentlichen Spielplätzen: 3 Fokus-Plätze, Wasserspielplatz und zwei kleine Plätze. Zwei Treffer
+sind ausgeschlossen: ein Indoor-Platz (way/1206203715) und ein privater Platz (way/1241463232).
+Fokus-Flächen: Ringstraße 1 (way/1115526859, 1.643 m²), Residenzplatz nahe Sparkasse (way/1099693245,
+1.045 m²), Kapuzinerstraße/Ludwigshain (way/18796194, 1.166 m²). Die alte Kapuziner-Fläche lag falsch
+und ist ersetzt. Am Residenzplatz gibt es aus OSM einen Rutsche-Knoten (49.28183, 11.46025).
+
+**Aufstellung nur in der Fläche.** `game/src/playground-layout.js` (neu, reine Rechnung ohne three.js)
+setzt die Geräte per Gitter-Suche in das echte Polygon: Rand- vor Innenplätzen, kein Überlapp
+(Mindestabstand), zwei Tore auf den zwei längsten eingezogenen Kanten, Zaun entlang des eingezogenen
+Polygons. `game/src/playgrounds.js` ist neu geschrieben (Schaukel, Korbschaukel, Rutschturm,
+Kletterpyramide, Sandkasten, Wippe, Federtier, Karussell, Trampolin, Tipi, Pergola, Ufo, Spielhügel,
+Grotte, Wasserspiel; Bänke, Mülleimer, Zäune) und bündelt jedes Gerät in 1–2 Meshes mit Vertexfarben
+(12 Zeichenaufrufe für alle 6 Plätze). `world.js` filtert jedes Teil und jedes Zaunstück zusätzlich
+gegen Fahrbahn, Gehweg, Häuser und Weltgrenze (`pgOk` / `pgFenceOk`). Geräte entstehen nur in den
+echten Spielplatz-Polygonen; auf normalen Wiesen steht nichts.
+
+**Kein KI-Verkehr, keine NPCs.** NavMesh und Fahrzeug-Verkehr sind aus `world.js` und `main.js` entfernt;
+`world-traffic.js` enthält nur noch die Karosserie-Geometrie für parkende Autos. `world.cars` ist leer,
+die Leistungsanzeige meldet „KI-Verkehr: aus (keine NPCs)“. Parkende Autos, Ampeln und Straßenmöbel bleiben.
+
+**Motorrad neu aufgebaut** (`game/src/models.js`): `lean` → `chassis` (gefederte Masse mit Rahmen, Tank,
+Sitz, Auspuff, Fahrer; taucht beim Bremsen ein und nickt) und `frontSteer` am Lenkkopf (Gabel, Vorderrad,
+Schutzblech, Gabelbrücken, Lenker, Armaturen, Scheinwerfer, Spiegel). Das Vorderrad ist ein eigenes Kind
+mit Drehpunkt an der Radachse, das Hinterrad bleibt am Rahmen. Dazu Bremslicht-Material, Scheinwerferkegel,
+Soziusgriff, Kettenrad, Kettenschutz, Rasten und Cockpit. E-Roller bleiben unverändert. Ladenschilder
+(`building-model.js`) tragen links eine in Code gezeichnete Logo-Runde (Sparkasse S, Apotheke A, VR, dm …)
+und rechts den echten OSM-Namen; keine Originalgrafiken.
+
+**Prüfungen.** `node tools/check-city.mjs` (erweitert): 4.825 Häuser, 40.697 gültige Wandflächen,
+11.804 Dachflächen, 0 Häuser ohne gültige Wand, 0 schwebende Hüllen; 92 LoD2-Nullflächen (davon 77
+vierpunktige Streifen mit nur zwei verschiedenen Punkten) werden übersprungen. Spielplätze: alle 6 Plätze
+mit 0 fehlenden Geräten, 0 Überlappungen, allen Teilen innerhalb der Fläche und mit Abstand zu
+Fahrbahn/Gehweg/Haus. Motorrad-Rig für naked, sport, touring, cruiser und electric: Lenkkopf, Vorderrad,
+Lenk-Bogen und Radmittelpunkt geprüft. Ergebnis „Alle statischen Prüfungen bestanden“. Build:
+`npm run build` ok (Chunk 6,64 MB). Node-Test der Spielplätze: 61 Geräte, 65 Zaunstücke, 12 Meshes,
+235 ms, 0 übersprungen. Browser (Cloud-Browser, `?q=low`, Software-WebGL, Tag und Nacht): keine
+Seitenfehler (nur WebGL-Warnungen zur Bildrate), `layoutAudit()` 0 Verstöße, `playgroundAudit()`
+0 Verstöße, `cars` 0, NavMesh aus; Fahrprobe: 0 → 111,6 km/h in 2 s, Vorderrad-Lenkung 0,33 rad,
+Räder drehen (61,5 → 87,9 rad), Rahmen taucht beim Bremsen 0,055 m ein und nickt 0,033 rad,
+Schräglage 0,49; Screenshots `docs/04-spielplatz-ringstrasse.jpg`,
+`docs/05-spielplatz-residenzplatz.jpg`, `docs/06-spielplatz-ludwigshain.jpg`,
+`docs/07-ringstrasse-nacht.jpg` (Scheinwerferkegel und Bremslicht sichtbar).
+
+**Ehrlich offen.** Die Kamera fährt in engen Straßen manchmal in eine Hauswand (beim Sichten am
+Residenzplatz passiert; keine Kamerakollision). Die Geräte sind generische, stilisierte Bauten; außer
+dem Rutsche-Knoten am Residenzplatz sind keine einzelnen Geräte-Standorte aus OSM bekannt. Fassadenfarben
+und Fenster bleiben prozedural, Logos sind Näherungen aus Code (keine Mapillary-/Wikimedia-Dateien
+geladen), die Logo-Runden wurden nicht aus der Nähe geprüft. LoD2 hat 37 nicht-ebene Wandflächen und
+10,5 % nach innen zeigende Normalen (durch DoubleSide abgedeckt). Echte Bildrate auf Handy/GPU, APK
+auf echtem Gerät und Touch-Steuerung wurden nicht geprüft.

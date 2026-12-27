@@ -108,7 +108,8 @@ export function auditProps(idx, items) {
   const bad = [];
   for (const it of items) {
     const ce = idx.carEdge(it.x, it.z, it.skip != null ? { skip: it.skip } : undefined);
-    const min = it.k === 'brunnen' ? 3.5 : it.k === 'auto' ? 0.6 : it.k === 'laterne' ? 0.8 : it.k === 'baum' ? 0.8 : 0.3;
+    const min = it.k === 'brunnen' ? 3.5 : it.k === 'spielgeraet' ? 0.85 : it.k === 'spielplatzrand' ? 0.2
+      : it.k === 'auto' ? 0.6 : it.k === 'laterne' ? 0.8 : it.k === 'baum' ? 0.8 : 0.3;
     if (ce < min - 0.02) bad.push({ k: it.k, x: +it.x.toFixed(1), z: +it.z.toFixed(1), ce: +ce.toFixed(2), min });
   }
   return bad;

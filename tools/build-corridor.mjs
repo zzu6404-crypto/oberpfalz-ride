@@ -1,4 +1,4 @@
-// Oberpfalz Ride – baut game/src/corridor-data.js für den Korridor Schützenstraße 8 → NORMA (Obere Marktstraße 8).
+// Oberpfalz Ride – baut game/src/corridor-data.js für den Korridor Schützenstraße 8 → NORMA → Kochlöffel.
 // Quelle der Läden: OpenStreetMap (© OpenStreetMap-Mitwirkende, ODbL 1.0). Häuser: LoD2 Bayern.
 // Aufruf: node tools/build-corridor.mjs
 // Ergebnis: echte Läden entlang der Route, jeweils an der passenden Hauswand (Grundrisskante des LoD2-Hauses),
@@ -19,13 +19,16 @@ const toXZ = (lat, lon) => [(lon - LON0) * MX, -(lat - LAT0) * MZ];
 const ways = JSON.parse(fs.readFileSync('game/osm/raw/osm-ways.json', 'utf8')).elements;
 const nodes = JSON.parse(fs.readFileSync('game/osm/raw/osm-nodes.json', 'utf8')).elements;
 
-// ── Route: Schützenstraße 8 → Schützenstraße → Bahnhofstraße → Badstraße → Obere Marktstraße → NORMA ──
+// ── Route: Schützenstraße 8 → Schützenstraße → Bahnhofstraße → Badstraße → Obere Marktstraße → NORMA → Kochlöffel ──
 const ROUTE = [
   [6, 3], [21, -26], [34, -39], [46, -42], [54, -44], [58, -43], [66, -42], [76, -38], [84, -34],
   [95, -54], [107, -77], [114, -91], [125, -112], [135, -123], [135, -138],
   [140, -147], [153, -159], [169, -169],
   [163, -192], [155, -209], [146, -228], [141, -237], [128, -260], [110, -290],
+  // weiter die Obere Marktstraße hinunter bis zum Kochlöffel
+  [102, -303], [87, -332], [80, -346], [70, -367], [66, -377], [58, -396], [52, -415], [47, -425], [42, -440], [40, -445],
 ];
+const END_Z = -450; // hinter dem Kochlöffel (Rathausplatz) endet dieser Korridor
 const RLEN = [0];
 for (let i = 1; i < ROUTE.length; i++) RLEN.push(RLEN[i - 1] + Math.hypot(ROUTE[i][0] - ROUTE[i - 1][0], ROUTE[i][1] - ROUTE[i - 1][1]));
 const routeInfo = (x, z) => {
@@ -70,9 +73,11 @@ const addPoi = (e, x, z) => {
   if (!isShop && !isAmen && !isHotel) return;
   const name = t.name || t.brand || '';
   if (!name) return;
-  if (z < -300) return; // hinter NORMA (Rathausplatz) ist nicht mehr Teil dieses Korridors
+  if (z < END_Z) return; // hinter dem Kochlöffel ist nicht mehr Teil dieses Korridors
   const ri = routeInfo(x, z);
-  if (ri.d > 21) return;
+  // Bis zur Badstraße reicht ein Band von 21 m. Die Obere Marktstraße ist breiter: 25 m ab Hausnummern-Bereich
+  // (damit auch Müller, Obere Marktstraße 51, mitkommt), und der Platz vor dem Rathaus 27 m.
+  if (ri.d > (z < -296 ? 27 : z < -195 ? 25 : 21)) return;
   const key = name + '|' + Math.round(x / 6) + '|' + Math.round(z / 6);
   if (seen.has(key)) return;
   seen.add(key);
@@ -133,8 +138,9 @@ function edgeList(b) {
   }
   return out;
 }
-function pickEdge(b, x, z) {
-  let best = null, bs = 1e9;
+function pickEdges(b, x, z) {
+  // alle Wände des Hauses, die zur Route schauen, beste zuerst
+  const out = [];
   for (const e of edgeList(b)) {
     const ri = routeInfo(e.mx, e.mz);
     if (ri.d < 0.5) continue;
@@ -142,15 +148,15 @@ function pickEdge(b, x, z) {
     const facing = e.nx * fx + e.nz * fz;
     if (facing < 0.35) continue;
     const di = segDist(x, z, e.a[0], e.a[1], e.b[0], e.b[1]);
-    const sc = ri.d + 0.55 * di + 5 * (1 - facing);
-    if (sc < bs) { bs = sc; best = e; }
+    out.push({ e, sc: ri.d + 0.55 * di + 5 * (1 - facing) });
   }
-  return best;
+  out.sort((p, q) => p.sc - q.sc);
+  return out.map((o) => o.e);
 }
 
 // ── Breiten je Art, Sonderfälle ───────────────────────────────────────────
 const WIDTH = { markt: 9.5, kleidung: 7.0, baeckerei: 5.0, cafe: 4.6, gastro: 4.8, bank: 6.2, apotheke: 4.8, optik: 4.4, telefon: 4.0, drogerie: 5.8, friseur: 3.8, reise: 3.8, hotel: 5.4, laden: 4.0 };
-const HERO = { 'C&A': { kind: 'kleidung', w: 8.6 } };
+const HERO = { 'C&A': { kind: 'kleidung', w: 8.6 }, 'Kochlöffel': { kind: 'gastro', w: 5.6 }, 'Eilles': { kind: 'cafe', w: 5.0 } };
 // NORMA bekommt die ganze Straßenfront des Hauses Obere Marktstraße 8 (mehrere Wandstücke) und den Werbeturm.
 const SKIP = new Set(['NORMA', 'Gervintea']);
 
@@ -180,14 +186,25 @@ for (const p of rawPois) {
   const kind = hero ? hero.kind : p.kind;
   const bi = findBuilding(p.x, p.z);
   if (bi < 0) { skipped.push({ n: p.n, why: 'kein Haus in der Nähe' }); continue; }
-  const e = pickEdge(B[bi], p.x, p.z);
-  if (!e) { skipped.push({ n: p.n, why: 'keine Wand zur Straße' }); continue; }
+  const cands = pickEdges(B[bi], p.x, p.z);
+  if (!cands.length) { skipped.push({ n: p.n, why: 'keine Wand zur Straße' }); continue; }
   const maxW = hero ? hero.w : WIDTH[kind] || 4.0;
-  const w = Math.min(maxW, e.len - 0.7);
-  if (w < 2.6) { skipped.push({ n: p.n, why: 'Wand zu kurz' }); continue; }
-  const pr = segProject(p.x, p.z, e.a[0], e.a[1], e.b[0], e.b[1]);
-  const t0 = placeInterval(bi, e.i, e.len, pr.t, w);
-  if (t0 == null) { skipped.push({ n: p.n, why: 'Wand belegt' }); continue; }
+  // Wand der Reihe nach versuchen; ist der Platz belegt, wird die Front schmaler (bis 2,6 m).
+  let placed = null, why = 'Wand zu kurz';
+  outer: for (const e of cands) {
+    const baseW = Math.min(maxW, e.len - 0.7);
+    if (baseW < 2.6) continue;
+    const pr = segProject(p.x, p.z, e.a[0], e.a[1], e.b[0], e.b[1]);
+    for (const wf of [1, 0.8, 0.65, 0.5, 0.4]) {
+      const w = Math.round(Math.max(2.6, baseW * wf) * 10) / 10;
+      if (w > baseW + 1e-6) continue;
+      const t0 = placeInterval(bi, e.i, e.len, pr.t, w);
+      if (t0 != null) { placed = { e, w, t0 }; break outer; }
+      why = 'Wand belegt';
+    }
+  }
+  if (!placed) { skipped.push({ n: p.n, why }); continue; }
+  const { e, w, t0 } = placed;
   const r1 = (v) => Math.round(v * 100) / 100;
   shops.push({
     n: p.n, brand: p.brand, cat: p.cat, kind, x: p.x, z: p.z, addr: p.addr, open: p.open, s: Math.round(p.s),
@@ -232,6 +249,8 @@ const signDefs = [
   { names: ['Bahnhofstraße', 'Badstraße'], at: [136, -133], off: [8.5, 4.5] },
   { names: ['Badstraße', 'Obere Marktstraße'], at: [168, -171], off: [7.5, -6.5] },
   { names: ['Obere Marktstraße'], at: [141, -237], off: [-10.5, -4.5] },
+  { names: ['Obere Marktstraße', 'Bockwirtsgasse'], at: [56, -402], off: [-4.5, 4.5] },
+  { names: ['Obere Marktstraße'], at: [27, -437], off: [5.0, -5.0] },
 ];
 for (const s of signDefs) {
   let x = s.at[0] + s.off[0], z = s.at[1] + s.off[1];
@@ -264,7 +283,7 @@ if (!pylon) console.log('NORMA-Turm: kein freier Platz gefunden');
 const r2 = (v) => Math.round(v * 100) / 100;
 const routeOut = ROUTE.map(([x, z]) => [x, z]);
 const out = { route: routeOut, shops, signs, pylon };
-const head = '// Oberpfalz Ride – Ladenfronten, Straßenschilder und NORMA-Turm im Korridor Schützenstraße 8 → NORMA.\n' +
+const head = '// Oberpfalz Ride – Ladenfronten, Straßenschilder und NORMA-Turm im Korridor Schützenstraße 8 → NORMA → Kochlöffel.\n' +
   '// Läden: OpenStreetMap (© OpenStreetMap-Mitwirkende, ODbL 1.0). Wände: LoD2 Bayern (© Bayerische Vermessungsverwaltung, CC BY 4.0).\n' +
   '// Erzeugt mit tools/build-corridor.mjs. Einheit: Meter, x nach Osten, z nach Süden.\n' +
   '// a/b = Anfang und Ende der Hauswand, n = Außennormale, t0/t1 = Abschnitt entlang der Wand ab a.\n';

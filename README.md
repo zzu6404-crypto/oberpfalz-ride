@@ -16,6 +16,10 @@
 
 ---
 
+## Version 4.8 – Korridor bis Kochlöffel, große Marken-Logos
+
+Der Korridor geht jetzt weiter: von NORMA die Obere Marktstraße hinunter bis zum Kochlöffel. Dazu kommen 30 weitere Läden, darunter Müller, H&M, Takko Fashion, Ernsting's family, Fielmann, eyes+more, Eilles, Vodafone, Street One, Hunkemöller, Witt Weiden, Eiscafe Lorenzo, Eiscafe Veneto, Rathaus-Apotheke, Bäckerei Wittl, Hotel Lehmeier und Juwelier Schlierf. Insgesamt stehen jetzt 61 Läden an 64 Wandstücken. Die Schilder sind neu gestaltet: jede Marke trägt ihr großes Logo in Originalfarben, selbst gezeichnet. NORMA hat ein rotes Feld mit gelben Bändern und orangen Linien, Müller eine orangerote Blüte mit schwarzem M und orangem Schriftzug, Kochlöffel ist taillengrün mit weißem Löffel, C&A zeigt die rote Blütenranke, Tchibo ist gold auf blau, Apollo blau mit orangen Punkten, freenet blau-grün, KiK in Silber und Rot, Telekom magenta, O2 blau, Vodafone rot-weiß, Deutsche Bank und Commerzbank in ihren Farben. Die Schilder sind 0,70 m hoch, die Logos füllen sie fast ganz; Schaufenster und Markisen sind mitgewachsen. Dazu kommen zwei neue Straßenschilder. Details, Zahlen und offene Punkte stehen in [STATUS.md](STATUS.md) und [docs/UPGRADE.md](docs/UPGRADE.md).
+
 ## Version 4.7 – Korridor Schützenstraße 8 bis NORMA
 
 Der erste Teil der Stadt ist jetzt ausgebaut: die Strecke von der Schützenstraße 8 über Bahnhofstraße und Badstraße die Obere Marktstraße hinunter bis zum NORMA an der Oberen Marktstraße 8. An 31 echten Läden hängen Schaufenster und Namensschilder: Bäckereien, Cafés, Restaurants, Banken, Apotheke, Optiker, Mode, Friseure und mehr, alle aus OpenStreetMap und jeweils an der passenden Hauswand. NORMA ist Schwerpunkt: vier Schaufenster-Felder mit rotem Schild auf der ganzen Straßenfront des Hauses Nummer 8 und ein Werbeturm davor; daneben C&A mit großer weiß-blauer Front. Dazu drei blaue Straßenschilder an den Kreuzungen. Schilder und Logos sind selbst gezeichnete Annäherungen, keine kopierten Markenbilder. Details, Zahlen und offene Punkte stehen in [STATUS.md](STATUS.md) und [docs/UPGRADE.md](docs/UPGRADE.md).
@@ -77,9 +81,13 @@ Modelle, Texturen, Himmel, Licht und die Fahrgeräusche sind aus Code erzeugt. D
   <tr><td><img src="docs/05-spielplatz-residenzplatz.jpg" width="720" alt="Spielplatz Residenzplatz mit Tipi, Korbschaukel und Trampolin"></td></tr>
   <tr><td><img src="docs/06-spielplatz-ludwigshain.jpg" width="720" alt="Spielplatz Kapuzinerstraße/Ludwigshain mit Korbschaukel, Karussell und Rutschenturm"></td></tr>
   <tr><td><img src="docs/07-ringstrasse-nacht.jpg" width="720" alt="Spielplatz Ringstraße bei Nacht mit Scheinwerferkegel und Bremslicht"></td></tr>
-  <tr><td><img src="docs/08-obere-marktstrasse-laeden.jpg" width="720" alt="Obere Marktstraße mit echten Ladenfronten: Bäcker Feihl, Änderungsschneiderei, MATT Optik, Plank, Hans Krauß Bratwursthaus"></td></tr>
-  <tr><td><img src="docs/09-norma-ca.jpg" width="720" alt="NORMA an der Oberen Marktstraße 8 mit rotem Schild, Schaufenstern und Werbeturm, links C&A"></td></tr>
-  <tr><td><img src="docs/10-norma-nacht.jpg" width="720" alt="Obere Marktstraße bei Nacht: C&A und NORMA leuchten, Werbeturm und Scheinwerferkegel"></td></tr>
+  <tr><td><img src="docs/08-obere-marktstrasse-laeden.jpg" width="720" alt="Obere Marktstraße mit Läden: Der Bäcker Feihl, Änderungsschneiderei Walter, MATT Optik, links Ekler's Döner & Pizza"></td></tr>
+  <tr><td><img src="docs/09-norma-ca.jpg" width="720" alt="C&A mit rotem C&A-Schild in Blütenranke, rechts NORMA mit roten Schildern und gelben Bändern"></td></tr>
+  <tr><td><img src="docs/10-norma-nacht.jpg" width="720" alt="NORMA bei Nacht: rote Schilder mit gelben Bändern, Schaufenster und Werbeturm leuchten, links C&A"></td></tr>
+  <tr><td><img src="docs/11-mueller.jpg" width="720" alt="Müller mit oranger Blüte und orangem Müller-Schriftzug an der Oberen Marktstraße"></td></tr>
+  <tr><td><img src="docs/12-kochloeffel-platz.jpg" width="720" alt="Platz vor dem Rathaus mit Eiscafe Lorenzo, Vodafone, Kochlöffel in Taillengrün und Eiscafe Veneto"></td></tr>
+  <tr><td><img src="docs/13-kochloeffel-nacht.jpg" width="720" alt="Ladenreihe an der Oberen Marktstraße bei Nacht: Eiscafe Lorenzo, Vodafone und Kochlöffel leuchten"></td></tr>
+  <tr><td><img src="docs/14-hm.jpg" width="720" alt="H&M mit rotem Schild, links Nails - Fuß und mehr, rechts Juwelier Schlierf"></td></tr>
 </table>
 
 ---
@@ -133,7 +141,7 @@ game/
   src/playgrounds.js    Spielplätze: Geräte, Zäune, gebündeltes Zeichnen
   src/playground-layout.js  Aufstellung nur in der echten OSM-Fläche
   src/playgrounds-data.js   Echte Spielplatz-Flächen aus OpenStreetMap (erzeugt)
-  src/corridor.js       Korridor Schützenstraße 8 → NORMA: Ladenfronten, Schilder, Werbeturm
+  src/corridor.js       Korridor Schützenstraße 8 → NORMA → Kochlöffel: Ladenfronten, Marken-Logos, Werbeturm
   src/corridor-data.js  Echte Läden, Wände, Straßenschilder im Korridor (erzeugt)
   src/world-traffic.js  Karosserie für parkende Autos (kein KI-Verkehr)
   src/models.js         Fahrzeuge und Fahrer aus Grundkörpern
@@ -150,7 +158,7 @@ STATUS.md               Stand, offene Bugs, nächste Schritte
 tools/build-neumarkt.mjs Baut Straßen, Flächen, Adressen, POIs aus OpenStreetMap
 tools/build-lod2.mjs    Baut die Häuser aus LoD2 Bayern und die Dachfarben aus DOP20
 tools/build-playgrounds.mjs  Baut die Spielplatz-Flächen aus OpenStreetMap
-tools/build-corridor.mjs  Baut Ladenfronten, Schilder und NORMA-Turm für den Korridor
+tools/build-corridor.mjs  Baut Ladenfronten, Schilder und NORMA-Turm für den Korridor bis Kochlöffel
 tools/check-city.mjs    Statische Prüfung: Häuser, Brunnen, Spielplätze, Korridor, Motorrad-Rig
 ```
 

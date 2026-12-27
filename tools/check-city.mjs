@@ -231,7 +231,7 @@ for (const [style, rearZ, frontZ, rake] of MOTO_CASES) {
   for (const s of CORRIDOR.signs) if (!free(s.x, s.z)) bad(`Straßenschild ${s.names.join(' / ')} steht auf Fahrbahn, Gehwegkante oder im Haus (${s.x},${s.z})`);
   if (CORRIDOR.pylon && !free(CORRIDOR.pylon.x, CORRIDOR.pylon.z)) bad(`NORMA-Turm steht auf Fahrbahn oder im Haus (${CORRIDOR.pylon.x},${CORRIDOR.pylon.z})`);
   const names = new Set(CORRIDOR.shops.map((s) => s.n));
-  console.log(`Korridor Schützenstraße 8 → NORMA: ${names.size} Läden an ${CORRIDOR.shops.length} Wandstücken (${nHero} große Schilder, ${nKinds} Arten), ${CORRIDOR.signs.length} Straßenschilder, NORMA-Turm: ${CORRIDOR.pylon ? 'ja' : 'nein'} – alle Fronten auf echten Hauswänden, keine Überlappung, Schilder und Turm neben der Fahrbahn`);
+  console.log(`Korridor Schützenstraße 8 → NORMA → Kochlöffel: ${names.size} Läden an ${CORRIDOR.shops.length} Wandstücken (${nHero} große Schilder, ${nKinds} Arten), ${CORRIDOR.signs.length} Straßenschilder, NORMA-Turm: ${CORRIDOR.pylon ? 'ja' : 'nein'} – alle Fronten auf echten Hauswänden, keine Überlappung, Schilder und Turm neben der Fahrbahn`);
 }
 
 if (fail) { console.log(`\n${fail} Prüfung(en) FEHLGESCHLAGEN`); process.exit(1); }

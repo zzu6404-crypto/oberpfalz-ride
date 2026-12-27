@@ -6,7 +6,7 @@ const $ = (id) => document.getElementById(id);
 
 export function createUI(env) {
   const {
-    audio, player, world, keys, controls, camera, renderer, composer, scene, sun, bloom, grade, gtao, gtaoWanted, params, SAVE_KEY, DEFAULT_SAVE,
+    audio, radio, player, world, keys, controls, camera, renderer, composer, scene, sun, bloom, grade, gtao, gtaoWanted, params, SAVE_KEY, DEFAULT_SAVE,
     titleEl, hudEl, garageEl, pauseEl, helpEl, equipVehicle, updateStats, toast, persist,
   } = env;
   let garageFrom = 'title';
@@ -15,7 +15,6 @@ export function createUI(env) {
   let controlsFrom = 'paused';
   let reduceFx = false;
   let qualityLevel = ['low', 'mid', 'high'].includes(params.get('q')) ? params.get('q') : 'mid';
-  let musicOn = true;
   const getMode = () => env.getMode();
   const setMode = (m) => env.setMode(m);
   const getSave = () => env.getSave();
@@ -117,6 +116,8 @@ export function createUI(env) {
     controls.cancelCapture();
     setMode('playing');
     audio.init();
+    radio.ensure(audio);
+    radio.apply();
     clearInput();
     renderTouch();
     syncControlsUi();
@@ -138,6 +139,8 @@ export function createUI(env) {
   }
   function startGame() {
     audio.init();
+    radio.ensure(audio);
+    radio.apply();
     $('btnStart').blur?.();
     setMode('playing');
     titleEl.classList.add('hidden');
@@ -153,8 +156,67 @@ export function createUI(env) {
   function setMuted(m) {
     audio.init();
     audio.setMuted(m);
+    radio.syncMute?.(audio);
     $('btnHudSound').textContent = m ? 'AUS' : 'TON';
     syncSettingsUi();
+  }
+
+  // ── Autoradio (echte Musik, drei Sender) ────────────────────────────
+  function radioPrep() { audio.init(); radio.ensure(audio); }
+  function toggleRadio() {
+    radioPrep();
+    if (radio.enabled && !radio.playing) radio.apply();
+    else radio.toggle();
+    syncRadioUi();
+  }
+  function radioStep(dir) {
+    radioPrep();
+    if (dir > 0) radio.next(); else radio.prev();
+    audio.click();
+    syncRadioUi();
+  }
+  function radioNextStation(announce, dir = 1) {
+    radioPrep();
+    if (dir < 0) radio.prevStation(); else radio.nextStation();
+    audio.click();
+    if (announce) toast(`Radio: ${radio.station.name} – ${radio.station.kind}`, '', 2400);
+    syncRadioUi();
+  }
+  function updateRadioProgress() {
+    const bar = $('radioProgress');
+    if (!bar || !radio) return;
+    const c = radio.clock();
+    bar.style.width = `${Math.min(100, Math.max(0, c.d > 0 ? (c.t / c.d) * 100 : 0))}%`;
+  }
+  function syncRadioUi() {
+    if (!radio) return;
+    const st = radio.station, tr = radio.track, playing = radio.playing;
+    const set = (id, text) => { const e = $(id); if (e) e.textContent = text; };
+    set('radioStation', st.name);
+    set('radioFreq', st.freq);
+    const trEl = $('radioTrack');
+    if (trEl) {
+      trEl.textContent = tr.title;
+      const sp = document.createElement('span');
+      sp.textContent = 'Kevin MacLeod';
+      trEl.appendChild(sp);
+    }
+    const w = $('titleRadio');
+    if (w) { w.classList.toggle('playing', playing); w.dataset.station = st.id; }
+    const tg = $('radioToggle');
+    if (tg) {
+      tg.setAttribute('aria-label', playing ? 'Radio pausieren' : 'Radio abspielen');
+      tg.setAttribute('aria-pressed', String(playing));
+    }
+    const mb = $('btnMusic');
+    if (mb) { mb.setAttribute('aria-pressed', String(radio.enabled)); mb.textContent = radio.enabled ? 'An' : 'Aus'; }
+    set('pauseRadioName', `${st.name} · ${st.kind}`);
+    const hr = $('btnHudRadio');
+    if (hr) {
+      hr.classList.toggle('radio-on', radio.enabled);
+      hr.title = `Radio: ${st.name} (${st.kind}) – Klick: nächster Sender`;
+    }
+    updateRadioProgress();
   }
 
   // ── Steuerung: Overlay, Tastenliste, Touch-Knöpfe, Gamepad-Status ────
@@ -416,8 +478,8 @@ export function createUI(env) {
     document.querySelectorAll('#segQuality button').forEach((b) => b.classList.toggle('active', b.dataset.q === qualityLevel));
     const rb = $('btnReduce'); rb.setAttribute('aria-pressed', String(reduceFx)); rb.textContent = reduceFx ? 'An' : 'Aus';
     const sb = $('btnSound'); sb.setAttribute('aria-pressed', String(!audio.muted)); sb.textContent = audio.muted ? 'Aus' : 'An';
-    const mb = $('btnMusic'); mb.setAttribute('aria-pressed', String(musicOn)); mb.textContent = musicOn ? 'An' : 'Aus';
     $('btnHudSound').textContent = audio.muted ? 'AUS' : 'TON';
+    syncRadioUi();
     syncControlsUi();
   }
   function setQuality(q) { qualityLevel = q; applyQuality(); }
@@ -425,8 +487,17 @@ export function createUI(env) {
 
   // Event-Listener Oberfläche
   $('btnStart').addEventListener('click', startGame);
-  $('btnTitleGarage').addEventListener('click', () => { audio.init(); openGarage('title'); });
-  $('btnTitleHelp').addEventListener('click', () => { audio.init(); openHelp(); });
+  $('btnTitleGarage').addEventListener('click', () => { radioPrep(); radio.apply(); openGarage('title'); });
+  $('btnTitleHelp').addEventListener('click', () => { radioPrep(); radio.apply(); openHelp(); });
+  $('radioToggle')?.addEventListener('click', () => { toggleRadio(); audio.click(); });
+  $('radioNext')?.addEventListener('click', () => radioStep(1));
+  $('radioPrev')?.addEventListener('click', () => radioStep(-1));
+  $('radioStationBtn')?.addEventListener('click', () => radioNextStation(false));
+  $('btnHudRadio')?.addEventListener('click', () => radioNextStation(true));
+  $('btnPauseRadioPrev')?.addEventListener('click', () => radioNextStation(false, -1));
+  $('btnPauseRadioNext')?.addEventListener('click', () => radioNextStation(false, 1));
+  radio.onChange(() => syncRadioUi());
+  setInterval(updateRadioProgress, 500);
   $('garageClose').addEventListener('click', closeGarage);
   garageEl.addEventListener('click', (e) => { if (e.target === garageEl) closeGarage(); });
   document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => { garageFilter = t.dataset.filter; audio.click(); renderGarage(); }));
@@ -454,7 +525,7 @@ export function createUI(env) {
   document.querySelectorAll('#segQuality button').forEach((b) => b.addEventListener('click', () => { qualityLevel = b.dataset.q; audio.click(); applyQuality(); }));
   $('btnReduce').addEventListener('click', () => { reduceFx = !reduceFx; if (reduceFx) player.trauma = 0; audio.click(); syncSettingsUi(); });
   $('btnSound').addEventListener('click', () => setMuted(!audio.muted));
-  $('btnMusic').addEventListener('click', () => { musicOn = !musicOn; audio.init(); audio.setMusic(musicOn); audio.click(); syncSettingsUi(); });
+  $('btnMusic').addEventListener('click', () => { toggleRadio(); audio.click(); syncSettingsUi(); });
   let wipeTimer = 0;
   $('btnWipe').addEventListener('click', () => {
     const btn = $('btnWipe');
@@ -490,9 +561,9 @@ export function createUI(env) {
   return {
     renderGarage, buyOrSelect, openGarage, closeGarage, openPause, resumeGame, openHelp, closeHelp,
     openControls, closeControls, openTouchEdit, closeTouchEdit, syncControlsUi, renderTouch, renderHelpKeys, renderControlsKeys,
-    startGame, setMuted, applyQuality, syncSettingsUi, setQuality, setReduceFx,
+    startGame, setMuted, applyQuality, syncSettingsUi, setQuality, setReduceFx, syncRadioUi,
     get reduceFx() { return reduceFx; },
     get qualityLevel() { return qualityLevel; },
-    get musicOn() { return musicOn; },
+    get musicOn() { return radio.enabled; },
   };
 }

@@ -13,6 +13,7 @@ import { addressAt, formatAddress } from './streets.js';
 import { drawCityMap } from './map-draw.js';
 import { buildVehicle, disposeVehicle, radialTexture } from './models.js';
 import { GameAudio } from './audio.js';
+import { Radio } from './radio.js';
 import { createUI } from './ui.js';
 import { createControls } from './controls.js';
 
@@ -141,6 +142,7 @@ world.setAtmosphere(ATMO_MODES[atmoIndex], atmoRefs);
 
 // ── Audio ─────────────────────────────────────────────────────────────
 const audio = new GameAudio();
+const radio = new Radio();
 
 // ── Spielstand ────────────────────────────────────────────────────────
 const SAVE_KEY = 'oberpfalzride.save.v1';
@@ -1190,7 +1192,7 @@ const controlsEl = $('controls'), touchEditEl = $('touchedit');
 const gtaoParam = params.get('gtao');
 let gtaoWanted = gtaoParam === null ? true : !(gtaoParam === '0' || gtaoParam === 'off' || gtaoParam === 'false');
 const ui = createUI({
-  audio, player, world, keys, controls, camera, renderer, composer, scene, sun, fill, bloom, grade, gtao, gtaoWanted: () => gtaoWanted, params, SAVE_KEY, DEFAULT_SAVE,
+  audio, radio, player, world, keys, controls, camera, renderer, composer, scene, sun, fill, bloom, grade, gtao, gtaoWanted: () => gtaoWanted, params, SAVE_KEY, DEFAULT_SAVE,
   titleEl, hudEl, garageEl, pauseEl, helpEl, equipVehicle, updateStats, toast,
   getSave: () => save, setSave: (s) => { save = s; }, persist,
   getMode: () => mode, setMode: (m) => { mode = m; },
@@ -1307,9 +1309,16 @@ function tick(dt, realDt) {
   gu.uSharp.value = gr.sharp; gu.uWarm.value = gr.warm; gu.uLift.value = gr.lift; gu.uGamma.value = gr.gamma;
   renderer.getDrawingBufferSize(gradeSize);
   gu.uTexel.value.set(1 / Math.max(1, gradeSize.x), 1 / Math.max(1, gradeSize.y));
-  if (!skipRender) renderNow();
+  if (!skipRender) {
+    renderNow();
+    if (!titleReady) {
+      titleReady = true;
+      $('titleLoading')?.classList.add('hidden');
+    }
+  }
 }
 let skipRender = false;
+let titleReady = false;
 const gradeSize = new THREE.Vector2(1280, 720);
 const GRADE_DEFAULT = { sat: 1.2, con: 1.09, vig: 0.32, grain: 0.014, sharp: 0.24, warm: 0.12, lift: 0, gamma: 1 };
 function renderNow() {
@@ -1330,7 +1339,7 @@ $('mission').classList.add('hidden');
 
 // Test- und Debug-Schnittstelle (wird von Playwright/Prüfskripten benutzt)
 window.__game = {
-  THREE, renderer, scene, camera, world, player, mission, save: () => save, keys, controls,
+  THREE, renderer, scene, camera, world, player, mission, save: () => save, keys, controls, audio, radio,
   state: () => ({
     mode, x: player.x, z: player.z, y: player.y, yaw: player.yaw, speed: player.speed,
     kmh: displayKmh(player.speed), energy: player.energy, credits: save.credits, xp: save.xp,

@@ -16,6 +16,10 @@
 
 ---
 
+## Version 4.4 – neuer Startbildschirm & Autoradio
+
+Der Startbildschirm ist neu gestaltet: große Überschrift in der schmalen Schrift Barlow Condensed, kurzer Einleitungstext, klare Knöpfe, aktuelle Zahlen (4.825 echte Häuser) und ein eingebautes Radio mit Play/Pause, Titelwahl und Senderwechsel. Der alte, selbst erzeugte Synthwave-Loop ist entfernt. Stattdessen spielt ein **Autoradio** mit drei Sendern echte, frei lizenzierte Musik von Kevin MacLeod (CC BY 4.0): *Radio Oberpfalz* (Rock), *Nachtfahrt* (Synthwave & Electro) und *Altstadtfunk* (Funk & Jazz). Titel, Lizenz und Quellen stehen in [docs/RADIO-CREDITS.md](docs/RADIO-CREDITS.md), Details in [docs/UPGRADE.md](docs/UPGRADE.md).
+
 ## Grafik-Patch 4.1–4.3 (Zwischenstand)
 
 Der Grafik-Patch bringt: prozeduralen Himmel mit Wolken und Sternen, Ziegeldach-Texturen, Pastellfassaden, Plattenpflaster, Zebrastreifen, Bäume mit mehrstufiger Krone, Gras und Blumen, parkende Autos mit neuer Karosserie, Laternen-Glühen, Fülllicht, MSAA und Farb-Grading. Seit Patch 4.2 haben die Häuser ein echtes Fassadenraster je Wand: gleichmäßige Fensterachsen über alle Geschosse, eine Tür im Erdgeschoss (echte OSM-Eingänge, wo gemappt), ruhige Giebel mit einzelnen Giebelfenstern statt Fensterreihen im Dach, richtige Ziegeldächer mit Traufe, First und Ortgang. Seit Patch 4.3 ist die Steuerung anpassbar: Gamepad anschließen, Tasten neu belegen oder entfernen, Lenkung wählen (Knöpfe, Handy neigen, Lenkrad) und Touch-Knöpfe verschieben oder ausblenden. Details und ehrliche Einordnung stehen in [docs/UPGRADE.md](docs/UPGRADE.md).
@@ -26,7 +30,7 @@ Oberpfalz Ride ist ein 3D-Open-World-Spiel für den Browser und für Android. Du
 
 Das Spielgebiet ist 1,3 km breit und enthält rund 4.700 echte Häuser und 98 benannte Straßen. Jedes Haus hat seine echte Größe, seinen echten Grundriss, seine echte Dachform und seine echte Dachfarbe aus dem Luftbild. 45 Fahrzeuge stehen in der Garage: 20 echte E-Roller und 25 Motorräder, jedes mit eigenen Fahrwerten. Kurierfahrten, Zeitrennen, ein Tempoblitz, 42 Energiezellen und 6 Sprungrampen bringen Guthaben und Ruf. Das HUD zeigt Straße und Hausnummer, die Minimap die nächsten Straßen und Häuser.
 
-Alles ist aus Code erzeugt: Modelle, Texturen, Himmel, Licht und Ton. Es gibt keine externen Dateien und keine CDNs. Der Stadtplan und die Häuser stecken als kompakte Dateien im Build. Das Spiel ist ein Prototyp, kein fertiges GTA: Fußgänger, Polizei und Mehrspieler fehlen.
+Modelle, Texturen, Himmel, Licht und die Fahrgeräusche sind aus Code erzeugt. Dazu kommen die Musikdateien im Radio (neun MP3, zusammen ca. 22 MB) und die eingebettete Schrift Barlow Condensed (SIL OFL). Alles liegt im Build, es gibt keine CDNs und keinen Netzbedarf. Der Stadtplan und die Häuser stecken als kompakte Dateien im Build. Das Spiel ist ein Prototyp, kein fertiges GTA: Fußgänger, Polizei und Mehrspieler fehlen.
 
 ---
 
@@ -43,7 +47,7 @@ Alles ist aus Code erzeugt: Modelle, Texturen, Himmel, Licht und Ton. Es gibt ke
 | **Garage** | 45 Fahrzeuge ansehen, kaufen und wählen. Guthaben und Rufstufe steigen mit Aufträgen, Zellen und Sprüngen. Ein Hinweis im HUD zeigt das nächste fehlende Fahrzeug und wie viel Guthaben noch fehlt. |
 | **Fahren** | Arcade-Physik mit 120 Schritten pro Sekunde: Drift mit <kbd>Leertaste</kbd>, Boost mit <kbd>Shift</kbd>, Schräglage, Sprünge, Kollision mit Häusern (echte LoD2-Grundrisse) und Verkehr. Die Bremse bringt den Wagen zuerst zum Stand; rückwärts geht es erst nach kurzem Halten. Gras und Gehwege bremsen stärker als Asphalt. |
 | **Steuerung** | Tasten frei belegbar (ändern, entfernen, zurücksetzen), Gamepad per USB/Bluetooth (linker Stick lenkt, RT Gas, LT Bremse), Lenkung wählbar: Knöpfe, Handy neigen oder Bildschirm-Lenkrad. Touch-Knöpfe für Handy und APK lassen sich verschieben, ausblenden oder dazuholen (z. B. Bremse, Hupe, Pause). Alles wird automatisch gespeichert. |
-| **Ton** | Motor, Wind, Hupe, Crash und Musik aus der Web Audio API. |
+| **Ton** | Motor, Wind, Hupe und Crash aus der Web Audio API. Dazu ein **Autoradio** mit drei Sendern und echter, frei lizenzierter Musik von Kevin MacLeod (CC BY 4.0): Radio Oberpfalz (Rock), Nachtfahrt (Synthwave & Electro), Altstadtfunk (Funk & Jazz). Senderwechsel auf dem Titelbild, im HUD-Knopf „Radio“ oder in der Pause; Radio an/aus in der Pause. [Credits](docs/RADIO-CREDITS.md) |
 | **Speichern** | Guthaben, Garage und Zellen bleiben im localStorage erhalten. |
 | **Android** | Die APK baut GitHub Actions bei jedem Release mit Capacitor 7. |
 
@@ -71,7 +75,7 @@ Die APK liegt nur unter [Releases](../../releases/latest).
 
 ## Technik
 
-- three.js 0.187, Vite 8, JavaScript ohne Framework, keine externen Assets.
+- three.js 0.187, Vite 8, JavaScript ohne Framework. Keine CDNs; eingebettet sind die Radio-Musik (`game/public/radio/`, 9 MP3, ca. 22 MB) und die Schrift Barlow Condensed (SIL OFL, 2 WOFF2 in `game/src/fonts/`).
 - Welt: Straßen, Flächen und POIs aus OpenStreetMap, Häuser aus LoD2 Bayern (Kachel 678_5460, 4.707 Gebäude im Umkreis von 920 m), Dachfarben aus DOP20. Nullpunkt Schützenstraße 8. Erzeugt mit `tools/build-neumarkt.mjs` und `tools/build-lod2.mjs`. Der Workflow `city-data.yml` lädt LoD2 und DOP20 und baut die Häuserdateien neu.
 - Fassaden: drei prozedurale Fassadentypen (Altstadthaus, modernes Wohnen/Büro, Laden/Gewerbe) plus schmucklose Wände für Garagen und Schuppen. Fenster sind 4 Achsen × 4 Geschosse je Textur; die Fassadenfarbe kommt je Haus aus einer Palette nach Gebäudeart. Fassadenfarben, Fenster und Türen sind also nicht eins zu eins.
 - Streaming: 80-m-Kacheln, Ladekreis 280 m, Cache höchstens 72 Kacheln, gemergte Geometrien je Kachel, Instanced Meshes für Bäume und Autos.
@@ -108,7 +112,10 @@ game/
   src/world-traffic.js  Verkehr auf den Straßen
   src/models.js         Fahrzeuge und Fahrer aus Grundkörpern
   src/vehicles.js       45 Fahrzeuge mit Werten
-  src/audio.js          Motor, Hupe, Musik
+  src/audio.js          Motor, Wind, Hupe, Crash (WebAudio)
+  src/radio.js          Autoradio: drei Sender, echte Musik (Kevin MacLeod, CC BY 4.0)
+  public/radio/         Musikdateien (MP3, 96 kbit/s)
+  src/fonts/            Barlow Condensed (SIL OFL) für die Überschrift
   src/style.css         Oberfläche
   capacitor.config.json Android-Hülle
 docs/                   Banner und Screenshots
@@ -137,6 +144,8 @@ tools/build-lod2.mjs    Baut die Häuser aus LoD2 Bayern und die Dachfarben aus 
 - **Dachfarben:** Digitales Orthophoto DOP20 (Farbe), © Bayerische Vermessungsverwaltung, CC BY 4.0, https://geodaten.bayern.de/opengeodata/. Je Dach wurde die Farbe aus dem Luftbild gemessen und für die 3D-Beleuchtung angepasst.
 - **Straßen, Flächen, Adressen, POIs, benannte Gebäude:** © OpenStreetMap-Mitwirkende, ODbL 1.0, https://www.openstreetmap.org/copyright.
 - **Nicht amtlich:** Fassadenfarben, Fenster, Türen und Fassadentexturen sind aus Code erzeugt.
+- **Musik:** Kevin MacLeod (incompetech.com), CC BY 4.0. Titel, Quellen und Änderungen (Neukodierung 96 kbit/s, Lautheit auf −15 LUFS angeglichen): [docs/RADIO-CREDITS.md](docs/RADIO-CREDITS.md).
+- **Schrift:** Barlow Condensed, The Barlow Project Authors, SIL Open Font License 1.1 ([docs/Barlow-OFL.txt](docs/Barlow-OFL.txt)).
 
 ---
 
@@ -146,4 +155,5 @@ tools/build-lod2.mjs    Baut die Häuser aus LoD2 Bayern und die Dachfarben aus 
 - Die Fahrzeugmodelle sind stilisierte Nachbauten aus Grundkörpern, keine CAD-Daten. Markennamen und technische Daten dienen nur der Beschreibung.
 - Die Häuser sind ein Nachbau von Neumarkt aus dem amtlichen 3D-Gebäudemodell LoD2 Bayern (© Bayerische Vermessungsverwaltung, CC BY 4.0). Grundrisse, Höhen, Dachformen und Dächer sind echt, die Dachfarben aus dem Luftbild DOP20 gemessen. Fassadenfarben, Fenster, Türen und Ladeneinbauten sind aus Code erzeugt und nach Gebäudeart gewählt, also nicht eins zu eins. Straßen und Flächen: © OpenStreetMap-Mitwirkende, ODbL 1.0. Nicht jede Straße und jedes Haus ist enthalten.
 - Die APK ist nicht im Play Store. Sie ist eine Debug-Version mit festem, offenem Debug-Schlüssel (game/debug.keystore), damit neue Versionen über alte installiert werden können.
+- Das Radio wurde im Browser geprüft (Wiedergabe, Titel- und Senderwechsel, An/Aus, Merken im localStorage). Auf einem echten Handy wurden Radio, Lautstärke und Klang nicht angehört.
 - Touch-Steuerung ist eingebaut und wurde im Browser mit simulierten Touch-Events geprüft. Auf einem echten Handy wurden Ton, echte Bildrate und Touch-Steuerung nicht geprüft.

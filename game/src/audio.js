@@ -1,15 +1,11 @@
-// NEON RIDE – Ton komplett aus WebAudio (kein externes Material).
-// Motor: Oszillatoren mit Filter, Wind: Rauschen, SFX: kurze Synth-Töne, Musik: Synthwave-Loop.
+// OBERPFALZ RIDE – Motor, Wind und Geräusche aus WebAudio.
+// Die Musik kommt aus dem Autoradio (radio.js): echte, frei lizenzierte Titel über den Musik-Bus.
 
 export class GameAudio {
   constructor() {
     this.ctx = null;
     this.muted = false;
-    this.musicOn = true;
     this.started = false;
-    this.musicTimer = null;
-    this.step = 0;
-    this.nextNoteTime = 0;
   }
 
   // Muss nach einer echten Nutzer-Geste aufgerufen werden.
@@ -37,7 +33,7 @@ export class GameAudio {
     this.sfxBus.gain.value = 0.9;
     this.sfxBus.connect(this.master);
     this.musicBus = ctx.createGain();
-    this.musicBus.gain.value = 0.22;
+    this.musicBus.gain.value = 0.55;
     this.musicBus.connect(this.master);
 
     // Rausch-Puffer (Wind, Reifen, Boost)
@@ -80,18 +76,11 @@ export class GameAudio {
     this.windGain.gain.value = 0;
     this.windSrc.connect(this.windFilter).connect(this.windGain).connect(this.master);
     this.windSrc.start();
-
-    this.startMusic();
   }
 
   setMuted(m) {
     this.muted = m;
     if (this.master) this.master.gain.setTargetAtTime(m ? 0 : 0.8, this.ctx.currentTime, 0.05);
-  }
-
-  setMusic(on) {
-    this.musicOn = on;
-    if (this.musicBus) this.musicBus.gain.setTargetAtTime(on ? 0.22 : 0, this.ctx.currentTime, 0.1);
   }
 
   // kind: 'scooter' | 'moto' | 'electric'
@@ -225,40 +214,4 @@ export class GameAudio {
   }
   levelUp() { [392, 523, 659, 784, 1047].forEach((f, i) => this.tone(f, 0.3, 'sawtooth', 0.12, i * 0.09)); }
 
-  // ── Musik: einfacher Synthwave-Loop, 112 BPM, A-Moll ──
-  startMusic() {
-    if (!this.ctx || this.musicTimer) return;
-    this.nextNoteTime = this.ctx.currentTime + 0.2;
-    this.step = 0;
-    const spb = 60 / 112 / 2; // Achtelnoten
-    const bass = [45, 45, 48, 45, 45, 45, 52, 50, 41, 41, 45, 41, 41, 41, 48, 47]; // MIDI
-    const arp = [69, 72, 76, 72, 69, 76, 72, 76, 65, 69, 72, 69, 67, 71, 74, 71];
-    const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
-    const schedule = () => {
-      if (!this.ctx) return;
-      while (this.nextNoteTime < this.ctx.currentTime + 0.25) {
-        const s = this.step % 16;
-        const t = this.nextNoteTime;
-        const when = Math.max(0, t - this.ctx.currentTime);
-        // Bass
-        this.tone(mtof(bass[s]), spb * 0.9, 'sawtooth', 0.5, when, null, this.musicBus);
-        const f = this.ctx.createBiquadFilter();
-        // Arp (jede zweite Achtel)
-        if (s % 2 === 0) this.tone(mtof(arp[s]), spb * 0.8, 'square', 0.12, when, null, this.musicBus);
-        // Pad-Akkord auf 0 und 8
-        if (s === 0 || s === 8) {
-          const root = [57, 53][s === 0 ? 0 : 1];
-          [0, 3, 7].forEach((iv) => this.tone(mtof(root + iv), spb * 7, 'triangle', 0.1, when, null, this.musicBus));
-        }
-        // Kick
-        if (s % 4 === 0) this.tone(120, 0.16, 'sine', 0.55, when, 42, this.musicBus);
-        // Hi-Hat
-        if (s % 2 === 1) this.noise(0.04, 8000, 1.2, 0.12, when, 'highpass');
-        this.nextNoteTime += spb;
-        this.step++;
-      }
-      void f;
-    };
-    this.musicTimer = setInterval(schedule, 90);
-  }
 }

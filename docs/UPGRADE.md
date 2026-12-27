@@ -137,6 +137,36 @@ Screenshots: `shots-eval/v16-laden.png` (Laden mit Schild/Markise, Obergeschosse
 - Screenshots: `shots-eval/v18-steuerung.png`, `v18-touch-editor.png`, `v18-touch.png`, `v18-lenkrad.png`, `v18-schuetzen8-rosa.png`.
 **Nicht geprüft:** echtes Gamepad, echtes Handy-Neigen (nur synthetische Ereignisse), Touch-Bedienung auf einem echten Handy/APK, FPS auf echter Hardware, Gamepad-Tastenbelegung abweichend vom Standard-Layout.
 
+## Nachtrag 4.6 – Neuer Startbildschirm & Autoradio (Version 4.4.0)
+
+**Startbildschirm** (`game/index.html`, `game/src/style.css`, `game/src/main.js`, Schrift `game/src/fonts/`):
+
+- Neues Layout über der Abend-Szene: Marken-Zeile als Pill, große Überschrift in der schmalen Schrift **Barlow Condensed** (SIL OFL, eingebettet, kein CDN), kurzer Einleitungssatz, klare Knöpfe (amberfarbenes „Losfahren“ mit Pfeil, „Garage“, „Steuerung“).
+- Fakten-Leiste mit aktuellen Zahlen: 4.825 echte Häuser, 45 Fahrzeuge, 6 Aufträge, 42 Energiezellen, 6 Rampen (vorher standen dort veraltete Zahlen wie 1.700 Gebäude).
+- **Radio-Karte** auf dem Titelbild: Sender, Frequenz, Titel, Interpret, Fortschrittsbalken, Zurück/Abspielen/Weiter, Senderwechsel und Musik-Credit. Die kleinen Equalizer-Balken bewegen sich nur, wenn Ton läuft.
+- Ladehinweis „Stadt wird geladen …“ oben rechts, verschwindet nach dem ersten gerenderten Bild.
+- Handy: eigene Regeln für schmale und flache Bildschirme (Radio-Karte volle Breite, kompaktere Abstände).
+
+**Autoradio** (`game/src/radio.js` neu; `audio.js`, `ui.js`, `main.js` angepasst):
+
+- Der alte, selbst erzeugte Synthwave-Loop aus WebAudio-Oszillatoren ist komplett entfernt. Die Musik kommt jetzt als echte MP3-Dateien von **Kevin MacLeod** (incompetech.com) unter **CC BY 4.0** – menschlich komponiert, keine KI-Musik, keine Kürzungen.
+- Drei Sender mit je drei Titeln: **Radio Oberpfalz** (Rock: Big Rock, Twisted, Exhilarate), **Nachtfahrt** (Synthwave/Electro: Brain Dance, Cloud Dancer, Newer Wave), **Altstadtfunk** (Funk/Jazz: Funky Chunk, Rocket Power, Apero Hour).
+- Die Dateien liegen in `game/public/radio/` (9 MP3, 96 kbit/s, zusammen ca. 22 MB, auf −15 LUFS angeglichen). Ein Titel läuft nach dem Ende automatisch weiter; fehlende oder kaputte Dateien werden übersprungen (höchstens eine Runde, dann Radio aus).
+- Bedienung: Titelbild (Abspielen/Pause, Titel zurück/weiter, Sender wechseln); im Spiel HUD-Knopf **Radio** oben rechts (nächster Sender, mit Einblendung); Pause: Radio An/Aus und Sender zurück/weiter. Zustand (an/aus, Sender, Titel) wird in `localStorage` unter `oberpfalzride.radio.v1` gespeichert.
+- Der Ton läuft über den Musik-Bus der WebAudio-API; der Ton-Schalter (M) schaltet auch das Radio stumm. Motor, Wind, Hupe und Crash bleiben synthetisch aus WebAudio.
+- Wegen der Browser-Regel startet Ton erst nach einer Nutzer-Geste. „Losfahren“, „Garage“, „Steuerung“ und die Radio-Knöpfe auf dem Titelbild starten das Radio automatisch, wenn es an ist.
+- Credits und Lizenz: `docs/RADIO-CREDITS.md`; der Kurz-Credit steht auf dem Titelbild und in der Hilfe.
+- **Ehrlich:** Es ist Instrumentalmusik (Rock, Electro, Funk/Jazz) von einem menschlichen Komponisten, kein Radiosong mit Gesang aus einem echten Sender. Die Titel sind vollständig und lizenzkonform eingebunden.
+
+**Geprüft:** Build ok (Chunk 6,7 MB; `dist/` mit Radio und Schrift 34 MB). Browser (Stufe `low`, Cloud-Browser, 1024×659):
+- Titelbild: alle Angaben und Buttons sichtbar, kein Scrollen; Barlow Condensed geladen; Ladehinweis nach dem ersten Bild weg; keine Konsolenfehler.
+- Radio: Play-Knopf am Titelbild startet die Wiedergabe (echter Klick); am Musik-Bus der WebAudio-API lag ein Signal mit Spitze 0,45 an, `currentTime` lief, Kontext `running`. Auch nach einem Neuladen startet „Losfahren“ das Radio (Titel und Sender aus dem Speicher: Radio Oberpfalz, Twisted).
+- Titelende simuliert (letzte 0,3 s): automatisch weiter von Big Rock auf Twisted, Wiedergabe läuft weiter. Titel zurück/weiter, Senderwechsel (Titelbild, HUD-Knopf mit Einblendung, Pause ‹ ›) und An/Aus in der Pause geprüft; Ton-Schalter setzt den Master auf 0. Zustand bleibt nach Neuladen erhalten (Sender, Titel, an/aus).
+- Layout ohne Überlauf (Höhe/Breite geprüft): 1280×800, 1024×659, 844×390 (zweispaltig), 667×375, 568×320 (kompakt), 390×844.
+- Screenshots: `shots-new/title-44-desktop.png`, `title-44-landscape.png`, `title-44-compact.png`, `title-44-portrait.png`, `v22-hud-radio.png`, `v22-pause-radio.png`.
+
+**Nicht geprüft:** Klang und Lautstärke mit eigenen Ohren (der Cloud-Browser hat keinen hörbaren Ausgang; gemessen wurde nur das Signal), Radio auf einem echten Handy / in der APK, Wiedergabe über alle neun Titel hintereinander, Verhalten bei fehlender MP3 (Code blättert weiter, nicht provoziert).
+
 ## Ordner-Plan (was bleibt, was dazukommt)
 
 | Bereich | Datei | Status |

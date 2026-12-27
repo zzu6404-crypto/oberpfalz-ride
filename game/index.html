@@ -30,6 +30,7 @@
 <div class="hud-tr">
 <div class="stat"><span class="stat-label">Guthaben</span><span id="credits" class="stat-val">0 ¢</span></div>
 <div class="stat"><span class="stat-label">Ruf</span><span id="level" class="stat-val">Stufe 1</span></div>
+<button id="btnHudRadio" class="icon-btn" title="Radio: nächster Sender">Radio</button>
 <button id="btnHudSound" class="icon-btn" title="Ton an/aus (M)">Ton</button>
 <button id="btnHudPause" class="icon-btn" title="Pause (Esc)">Pause</button>
 </div>
@@ -74,24 +75,45 @@
 </div>
 <section id="title" class="overlay title-screen">
 <div class="title-inner">
-<p class="eyebrow">Oberpfalz · Open World</p>
+<div class="title-main">
+<p class="eyebrow"><span>Neumarkt in der Oberpfalz</span><i></i><span>Open World</span></p>
 <h1>Oberpfalz<br /><span>Ride</span></h1>
-<p class="lead">Von der Schützenstraße 8 mitten in Neumarkt in der Oberpfalz: Altstadt mit Rathaus und Münster St. Johannes, Bahnhofsviertel, echte Nebenstraßen, Höfe und der Ludwig-Donau-Main-Kanal. 45 echte E-Roller und Motorräder. Am besten im Abendlicht.</p>
+<p class="lead">Von der Schützenstraße 8 durch die Altstadt: 4.825 echte Häuser, enge Gassen und 45 Maschinen für die nächste Runde durch Neumarkt.</p>
 <div class="title-actions">
-<button id="btnStart" class="btn btn-primary">Losfahren</button>
+<button id="btnStart" class="btn btn-primary btn-go">Losfahren<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h12l-5-5 1.4-1.4L20.8 12l-7.4 6.4L12 17l5-5H5z"/></svg></button>
 <button id="btnTitleGarage" class="btn">Garage</button>
 <button id="btnTitleHelp" class="btn btn-ghost">Steuerung</button>
 </div>
+</div>
+<div class="title-side">
+<div id="titleRadio" class="title-radio" aria-label="Autoradio">
+<div class="tr-head">
+<span class="tr-eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+<span class="tr-station" id="radioStation">Radio Oberpfalz</span>
+<span class="tr-freq" id="radioFreq">88,4 MHz</span>
+</div>
+<div class="tr-track" id="radioTrack">Big Rock<span>Kevin MacLeod</span></div>
+<div class="tr-progress"><i id="radioProgress"></i></div>
+<div class="tr-controls">
+<button type="button" class="tr-btn" id="radioPrev" aria-label="Vorheriger Titel" title="Vorheriger Titel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h2v12H6zm3.5 6L18 18V6z"/></svg></button>
+<button type="button" class="tr-btn tr-play" id="radioToggle" aria-label="Radio abspielen" title="Radio abspielen / pausieren"><svg class="ic-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><svg class="ic-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h4v14H7zm6 0h4v14h-4z"/></svg></button>
+<button type="button" class="tr-btn" id="radioNext" aria-label="Nächster Titel" title="Nächster Titel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 6h2v12h-2zM6 18l8.5-6L6 6z"/></svg></button>
+<span class="tr-spacer"></span>
+<button type="button" class="tr-station-btn" id="radioStationBtn" title="Nächster Sender">Sender wechseln<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.4 6 8 7.4l4.6 4.6L8 16.6 9.4 18l6-6z"/></svg></button>
+</div>
+<div class="tr-credit">Musik: Kevin MacLeod (incompetech.com) · CC BY 4.0</div>
+</div>
 <ul class="title-facts">
-<li><b>45</b> Fahrzeuge</li>
-<li><b>1,3 km</b> Neumarkt</li>
-<li><b>1.700</b> Gebäude</li>
-<li><b>6</b> Auftragsorte</li>
-<li><b>42</b> Energiezellen</li>
-<li><b>6</b> Sprungrampen</li>
+<li><b>4.825</b>echte Häuser</li>
+<li><b>45</b>Fahrzeuge</li>
+<li><b>6</b>Aufträge</li>
+<li><b>42</b>Energiezellen</li>
+<li><b>6</b>Rampen</li>
 </ul>
 <p class="title-foot">Tastatur: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> · <kbd>Shift</kbd> Boost · <kbd>Leertaste</kbd> Drift · <kbd>E</kbd> Auftrag · <kbd>V</kbd> Garage · <kbd>K</kbd> Karte · <kbd>N</kbd> Licht</p>
 </div>
+</div>
+<div id="titleLoading" class="title-loading"><span aria-hidden="true"></span>Stadt wird geladen …</div>
 </section>
 <section id="garage" class="overlay modal hidden">
 <div class="modal-box garage-box">
@@ -140,8 +162,16 @@
 <button id="btnSound" class="toggle" aria-pressed="true">An</button>
 </div>
 <div class="setting-row">
-<span>Musik</span>
+<span>Radio</span>
 <button id="btnMusic" class="toggle" aria-pressed="true">An</button>
+</div>
+<div class="setting-row">
+<span>Sender</span>
+<div class="radio-switch">
+<button id="btnPauseRadioPrev" class="btn-mini" aria-label="Vorheriger Sender" title="Vorheriger Sender">‹</button>
+<span id="pauseRadioName" class="radio-switch-name">Radio Oberpfalz</span>
+<button id="btnPauseRadioNext" class="btn-mini" aria-label="Nächster Sender" title="Nächster Sender">›</button>
+</div>
 </div>
 </div>
 <button id="btnWipe" class="btn btn-danger">Spielstand löschen</button>
@@ -170,6 +200,7 @@
 <li><b>Echte Stadt:</b> Die Häuser kommen aus dem amtlichen 3D-Modell von Bayern. Größe, Dachform und Dach sind echt, die Dachfarbe kommt aus dem Luftbild. Fassadenfarben sind nach Hausart gewählt.</li>
 <li><b>Handy (APK):</b> Links zwei Pfeile zum Lenken. Rechts Gas, Bremse, Boost und Drift. Unten in der Mitte Auftrag, Garage, Kamera und Karte. Unter <b>Pause → Steuerung anpassen</b> kannst du Knöpfe verschieben, ausblenden oder dazuholen, auf „Handy neigen“ oder „Lenkrad“ umschalten und Tasten neu belegen.</li>
 <li><b>Gamepad:</b> Controller per USB oder Bluetooth verbinden und eine Taste drücken. Linker Stick lenkt, RT gibt Gas, LT bremst, A driftet, X oder RB boostet.</li>
+<li><b>Radio:</b> Drei Sender mit echter, freier Musik von Kevin MacLeod (CC BY 4.0): <i>Radio Oberpfalz</i> (Rock), <i>Nachtfahrt</i> (Synthwave und Electro) und <i>Altstadtfunk</i> (Funk und Jazz). Auf dem Titelbild tauscht du Sender und Titel. Im Spiel wechselt der Knopf <b>Radio</b> oben rechts den Sender. Unter <b>Pause → Radio</b> schaltest du das Radio an und aus.</li>
 <li><b>Fassadenfarben:</b> Dachform und Dachfarbe sind echt (LoD2 und Luftbild). Fassadenfarben stehen nur bei wenigen Häusern in OpenStreetMap. Die übrigen sind nach Hausart gewählt und nicht die echte Farbe des Hauses.</li>
 </ul>
 </div>

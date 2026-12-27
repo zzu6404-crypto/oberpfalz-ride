@@ -1,0 +1,29 @@
+name: sync
+on:
+  push:
+    paths: ['.github/workflows/sync.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Dateien holen und pruefen
+        run: |
+          curl -fsSL -o /tmp/p.tar.gz "https://envs.sh/Zq3I11uL.gz"
+          echo "b192d413468e1aa164a666f2257bd733d9df5a4070dfcfefe534f0462a5a6116  /tmp/p.tar.gz" | sha256sum -c -
+          rm -rf /tmp/in && mkdir -p /tmp/in
+          tar -xzf /tmp/p.tar.gz -C /tmp/in
+          cp -r /tmp/in/. .
+      - name: Commit und Push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A -- . ':!.github'
+          if git diff --cached --quiet; then echo "keine Aenderungen"; exit 0; fi
+          git commit -m "Version 4.5.0: saubere Strassen, dichte Waende, Fahrzeugdetails"
+          git push

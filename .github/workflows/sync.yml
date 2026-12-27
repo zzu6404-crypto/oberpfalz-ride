@@ -18,8 +18,8 @@ jobs:
           fetch-depth: 0
       - name: Archiv holen und pruefen
         run: |
-          curl -fsSL --retry 5 --retry-delay 3 -o /tmp/opride-sync.tgz "https://envs.sh/Q2X8N3jH.tgz"
-          echo "a2e2268a424e62a8b8ea6bdecf9bc641b96a31fca9bc04fdb30af33dc750fa05  /tmp/opride-sync.tgz" | sha256sum -c -
+          curl -fsSL --retry 5 --retry-delay 3 -o /tmp/opride-sync.tgz "https://envs.sh/4ZgqF8kx.tgz"
+          echo "430c9c9561abcb91103766530ec56aafde7196ae502bdad872e6ea0b4aed2629  /tmp/opride-sync.tgz" | sha256sum -c -
       - name: Entpacken
         run: tar -xzf /tmp/opride-sync.tgz -C .
       - name: Alte Datei entfernen

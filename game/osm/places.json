@@ -1,0 +1,977 @@
+{
+  "version": 0.6,
+  "generator": "Overpass API via overpass-rust v.0.3.6",
+  "osm3s": {
+    "timestamp_osm_base": "2026-12-26T22:40:51Z",
+    "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+  },
+  "elements": [
+
+{
+  "type": "node",
+  "id": 205382378,
+  "lat": 49.2924298,
+  "lon": 11.4650909,
+  "tags": {
+    "amenity": "bank",
+    "name": "Sparkasse"
+  }
+},
+{
+  "type": "way",
+  "id": 10870597,
+  "center": {
+    "lat": 49.2769466,
+    "lon": 11.4594632
+  },
+  "tags": {
+    "cycleway:left": "no",
+    "cycleway:right": "separate",
+    "highway": "secondary",
+    "lanes": "3",
+    "lanes:backward": "2",
+    "lanes:forward": "1",
+    "lit": "yes",
+    "maxspeed": "50",
+    "maxspeed:type": "DE:urban",
+    "name": "Ringstraße",
+    "priority_road": "designated",
+    "ref": "St 2240",
+    "sidewalk": "separate",
+    "smoothness": "good",
+    "surface": "asphalt",
+    "turn:lanes:backward": "left|through;right",
+    "wikimedia_commons": "Category:Ringstraße (Neumarkt in der Oberpfalz)"
+  }
+},
+{
+  "type": "way",
+  "id": 10870603,
+  "center": {
+    "lat": 49.2780285,
+    "lon": 11.4626042
+  },
+  "tags": {
+    "cycleway:both": "no",
+    "highway": "tertiary",
+    "lanes": "2",
+    "lit": "yes",
+    "maxspeed": "50",
+    "maxspeed:type": "DE:urban",
+    "name": "Kapuzinerstraße",
+    "parking:both": "no",
+    "sidewalk": "separate",
+    "smoothness": "good",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 19745991,
+  "center": {
+    "lat": 49.2790275,
+    "lon": 11.4626078
+  },
+  "tags": {
+    "cycleway:both": "no",
+    "highway": "tertiary",
+    "lanes": "3",
+    "lanes:backward": "1",
+    "lanes:forward": "2",
+    "lit": "yes",
+    "maxspeed": "50",
+    "maxspeed:type": "DE:urban",
+    "name": "Kapuzinerstraße",
+    "parking:both": "no",
+    "priority_road": "designated",
+    "sidewalk": "separate",
+    "smoothness": "good",
+    "surface": "asphalt",
+    "turn:lanes:forward": "left|through"
+  }
+},
+{
+  "type": "way",
+  "id": 35194157,
+  "center": {
+    "lat": 49.2787713,
+    "lon": 11.4548930
+  },
+  "tags": {
+    "cycleway:left": "separate",
+    "cycleway:right": "no",
+    "hgv": "delivery",
+    "highway": "residential",
+    "lanes": "2",
+    "lit": "yes",
+    "maxspeed": "30",
+    "maxspeed:type": "DE:zone30",
+    "name": "Ringstraße",
+    "sidewalk": "separate",
+    "smoothness": "good",
+    "surface": "asphalt",
+    "wikimedia_commons": "Category:Ringstraße (Neumarkt in der Oberpfalz)"
+  }
+},
+{
+  "type": "way",
+  "id": 37417057,
+  "center": {
+    "lat": 49.2805588,
+    "lon": 11.4623002
+  },
+  "tags": {
+    "cycleway:both": "no",
+    "hgv": "delivery",
+    "highway": "tertiary",
+    "lane_markings": "no",
+    "lanes": "2",
+    "lit": "yes",
+    "maxspeed": "30",
+    "maxspeed:type": "DE:zone30",
+    "name": "Kapuzinerstraße",
+    "parking:both": "no",
+    "sidewalk": "separate",
+    "smoothness": "good",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 60816771,
+  "center": {
+    "lat": 49.2798067,
+    "lon": 11.4621265
+  },
+  "tags": {
+    "cycleway:both": "no",
+    "hgv": "delivery",
+    "highway": "tertiary",
+    "lane_markings": "no",
+    "lanes": "2",
+    "lit": "yes",
+    "maxspeed": "30",
+    "maxspeed:type": "DE:zone30",
+    "name": "Kapuzinerstraße",
+    "parking:both": "no",
+    "priority_road": "designated",
+    "sidewalk": "separate",
+    "smoothness": "excellent",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 168613013,
+  "center": {
+    "lat": 49.2781119,
+    "lon": 11.4619816
+  },
+  "tags": {
+    "dog": "leashed",
+    "leisure": "park",
+    "name": "Ludwigshain",
+    "wikimedia_commons": "Category:Ludwigshain Neumarkt"
+  }
+},
+{
+  "type": "way",
+  "id": 258272258,
+  "center": {
+    "lat": 49.2805819,
+    "lon": 11.4527555
+  },
+  "tags": {
+    "bus": "no",
+    "cycleway:both": "no",
+    "destination": "Bahnhof",
+    "hgv": "no",
+    "highway": "residential",
+    "lanes": "1",
+    "maxspeed": "30",
+    "maxspeed:type": "DE:zone30",
+    "name": "Ringstraße",
+    "oneway": "yes",
+    "parking:both": "no",
+    "sidewalk": "no",
+    "smoothness": "good",
+    "surface": "asphalt",
+    "traffic_sign": "DE:253;257-54",
+    "wikimedia_commons": "Category:Ringstraße (Neumarkt in der Oberpfalz)"
+  }
+},
+{
+  "type": "way",
+  "id": 258272265,
+  "center": {
+    "lat": 49.2805827,
+    "lon": 11.4529324
+  },
+  "tags": {
+    "cycleway:left": "no",
+    "cycleway:right": "separate",
+    "highway": "residential",
+    "lanes": "3",
+    "maxspeed": "30",
+    "maxspeed:type": "DE:zone30",
+    "name": "Ringstraße",
+    "oneway": "yes",
+    "parking:both": "no",
+    "sidewalk:left": "no",
+    "sidewalk:right": "separate",
+    "smoothness": "good",
+    "surface": "asphalt",
+    "turn:lanes": "left|through|right",
+    "wikimedia_commons": "Category:Ringstraße (Neumarkt in der Oberpfalz)"
+  }
+},
+{
+  "type": "way",
+  "id": 258447930,
+  "center": {
+    "lat": 49.2772956,
+    "lon": 11.4619943
+  },
+  "tags": {
+    "cycleway:both": "no",
+    "foot": "no",
+    "highway": "tertiary",
+    "lanes": "1",
+    "lit": "yes",
+    "maxspeed": "50",
+    "maxspeed:type": "DE:urban",
+    "name": "Kapuzinerstraße",
+    "oneway": "yes",
+    "parking:both": "no",
+    "sidewalk:left": "no",
+    "sidewalk:right": "separate",
+    "smoothness": "good",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 258447931,
+  "center": {
+    "lat": 49.2772865,
+    "lon": 11.4618617
+  },
+  "tags": {
+    "cycleway:both": "no",
+    "foot": "no",
+    "highway": "tertiary",
+    "lanes": "1",
+    "lit": "yes",
+    "maxspeed": "50",
+    "maxspeed:type": "DE:urban",
+    "name": "Kapuzinerstraße",
+    "oneway": "yes",
+    "parking:both": "no",
+    "shoulder": "no",
+    "sidewalk": "no",
+    "smoothness": "good",
+    "surface": "asphalt",
+    "turn:lanes": "right"
+  }
+},
+{
+  "type": "way",
+  "id": 258447932,
+  "center": {
+    "lat": 49.2772873,
+    "lon": 11.4615940
+  },
+  "tags": {
+    "access:note": "Linienverkehr und Rechtsabbiger Marktstraße frei",
+    "bus": "yes",
+    "cycleway:both": "no",
+    "highway": "service",
+    "lanes": "1",
+    "maxspeed": "50",
+    "maxspeed:type": "DE:urban",
+    "name": "Kapuzinerstraße",
+    "oneway": "yes",
+    "parking:both": "no",
+    "sidewalk:left": "no",
+    "sidewalk:right": "separate",
+    "smoothness": "intermediate",
+    "surface": "sett",
+    "vehicle": "destination"
+  }
+},
+{
+  "type": "way",
+  "id": 266831501,
+  "center": {
+    "lat": 49.2769302,
+    "lon": 11.4599187
+  },
+  "tags": {
+    "cycleway:left": "no",
+    "cycleway:right": "separate",
+    "highway": "secondary",
+    "lanes": "1",
+    "lit": "yes",
+    "maxspeed": "50",
+    "maxspeed:type": "DE:urban",
+    "name": "Ringstraße",
+    "oneway": "yes",
+    "parking:both": "no",
+    "priority_road": "designated",
+    "ref": "St 2240",
+    "sidewalk:left": "no",
+    "sidewalk:right": "separate",
+    "smoothness": "good",
+    "surface": "asphalt",
+    "wikimedia_commons": "Category:Ringstraße (Neumarkt in der Oberpfalz)"
+  }
+},
+{
+  "type": "way",
+  "id": 513129798,
+  "center": {
+    "lat": 49.2768052,
+    "lon": 11.4601593
+  },
+  "tags": {
+    "cycleway:both": "no",
+    "foot": "no",
+    "highway": "secondary",
+    "lanes": "1",
+    "lit": "yes",
+    "maxspeed": "50",
+    "maxspeed:type": "DE:urban",
+    "name": "Ringstraße",
+    "oneway": "yes",
+    "parking:both": "no",
+    "priority_road": "designated",
+    "ref": "St 2240",
+    "shoulder": "no",
+    "sidewalk": "no",
+    "smoothness": "good",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 945587288,
+  "center": {
+    "lat": 49.2770444,
+    "lon": 11.4564756
+  },
+  "tags": {
+    "cycleway:left": "no",
+    "cycleway:right": "separate",
+    "highway": "secondary",
+    "lanes": "4",
+    "lanes:backward": "2",
+    "lanes:forward": "2",
+    "lit": "yes",
+    "maxspeed": "50",
+    "maxspeed:type": "DE:urban",
+    "name": "Ringstraße",
+    "priority_road": "designated",
+    "ref": "St 2240",
+    "sidewalk": "separate",
+    "surface": "asphalt",
+    "turn:lanes:backward": "left|through",
+    "turn:lanes:forward": "through|right",
+    "wikimedia_commons": "Category:Ringstraße (Neumarkt in der Oberpfalz)"
+  }
+},
+{
+  "type": "way",
+  "id": 1092696960,
+  "center": {
+    "lat": 49.2804635,
+    "lon": 11.4530270
+  },
+  "tags": {
+    "bus": "no",
+    "cycleway:both": "no",
+    "destination": "Bahnhof",
+    "hgv": "no",
+    "highway": "residential",
+    "lanes": "1",
+    "maxspeed": "30",
+    "maxspeed:type": "DE:zone30",
+    "name": "Ringstraße",
+    "oneway": "yes",
+    "parking:both": "no",
+    "sidewalk:left": "no",
+    "sidewalk:right": "separate",
+    "smoothness": "good",
+    "surface": "asphalt",
+    "wikimedia_commons": "Category:Ringstraße (Neumarkt in der Oberpfalz)"
+  }
+},
+{
+  "type": "way",
+  "id": 1092697709,
+  "center": {
+    "lat": 49.2768849,
+    "lon": 11.4598809
+  },
+  "tags": {
+    "cycleway:both": "no",
+    "highway": "secondary",
+    "lanes": "2",
+    "lit": "yes",
+    "maxspeed": "50",
+    "maxspeed:type": "DE:urban",
+    "name": "Ringstraße",
+    "oneway": "yes",
+    "parking:both": "no",
+    "priority_road": "designated",
+    "ref": "St 2240",
+    "sidewalk:left": "no",
+    "sidewalk:right": "separate",
+    "smoothness": "good",
+    "surface": "asphalt",
+    "turn:lanes": "left|through;right",
+    "wikimedia_commons": "Category:Ringstraße (Neumarkt in der Oberpfalz)"
+  }
+},
+{
+  "type": "way",
+  "id": 1099423897,
+  "center": {
+    "lat": 49.2793362,
+    "lon": 11.4621988
+  },
+  "tags": {
+    "cycleway:both": "no",
+    "hgv": "delivery",
+    "highway": "tertiary",
+    "lane_markings": "yes",
+    "lanes": "2",
+    "lit": "yes",
+    "maxspeed": "30",
+    "maxspeed:type": "DE:zone30",
+    "name": "Kapuzinerstraße",
+    "parking:both": "no",
+    "priority_road": "designated",
+    "sidewalk": "separate",
+    "smoothness": "good",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 1120346562,
+  "center": {
+    "lat": 49.2775083,
+    "lon": 11.4557871
+  },
+  "tags": {
+    "cycleway:left": "separate",
+    "cycleway:right": "no",
+    "hazard": "children",
+    "hgv": "delivery",
+    "highway": "residential",
+    "lanes": "3",
+    "lanes:backward": "1",
+    "lanes:forward": "2",
+    "lit": "yes",
+    "maxspeed": "30",
+    "maxspeed:type": "DE:zone30",
+    "name": "Ringstraße",
+    "sidewalk": "separate",
+    "surface": "asphalt",
+    "turn:lanes:forward": "left|right",
+    "wikimedia_commons": "Category:Ringstraße (Neumarkt in der Oberpfalz)"
+  }
+},
+{
+  "type": "way",
+  "id": 1120346568,
+  "center": {
+    "lat": 49.2795925,
+    "lon": 11.4543090
+  },
+  "tags": {
+    "cycleway:left": "separate",
+    "cycleway:right": "no",
+    "hgv": "delivery",
+    "highway": "residential",
+    "lanes": "2",
+    "lit": "yes",
+    "maxspeed": "30",
+    "maxspeed:type": "DE:zone30",
+    "name": "Ringstraße",
+    "sidewalk": "separate",
+    "smoothness": "good",
+    "surface": "asphalt",
+    "wikimedia_commons": "Category:Ringstraße (Neumarkt in der Oberpfalz)"
+  }
+},
+{
+  "type": "way",
+  "id": 1131034201,
+  "center": {
+    "lat": 49.2773616,
+    "lon": 11.4619642
+  },
+  "tags": {
+    "cycleway:both": "no",
+    "foot": "no",
+    "highway": "tertiary",
+    "lanes": "1",
+    "lit": "yes",
+    "maxspeed": "50",
+    "maxspeed:type": "DE:urban",
+    "name": "Kapuzinerstraße",
+    "oneway": "yes",
+    "parking:both": "no",
+    "shoulder": "no",
+    "sidewalk:left": "no",
+    "sidewalk:right": "separate",
+    "smoothness": "good",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 1131207623,
+  "center": {
+    "lat": 49.2770329,
+    "lon": 11.4569946
+  },
+  "tags": {
+    "cycleway:left": "no",
+    "cycleway:right": "separate",
+    "highway": "secondary",
+    "lanes": "3",
+    "lanes:backward": "1",
+    "lanes:forward": "2",
+    "lit": "yes",
+    "maxspeed": "50",
+    "maxspeed:type": "DE:urban",
+    "name": "Ringstraße",
+    "priority_road": "designated",
+    "ref": "St 2240",
+    "sidewalk": "separate",
+    "surface": "asphalt",
+    "turn:lanes:backward": "through;right",
+    "turn:lanes:forward": "through|through;right",
+    "wikimedia_commons": "Category:Ringstraße (Neumarkt in der Oberpfalz)"
+  }
+},
+{
+  "type": "way",
+  "id": 1132988410,
+  "center": {
+    "lat": 49.2800375,
+    "lon": 11.4538074
+  },
+  "tags": {
+    "cycleway:left": "no",
+    "cycleway:right": "separate",
+    "hgv": "delivery",
+    "highway": "residential",
+    "lanes": "1",
+    "lit": "yes",
+    "maxspeed": "30",
+    "maxspeed:type": "DE:zone30",
+    "name": "Ringstraße",
+    "oneway": "yes",
+    "sidewalk:left": "no",
+    "sidewalk:right": "separate",
+    "surface": "asphalt",
+    "wikimedia_commons": "Category:Ringstraße (Neumarkt in der Oberpfalz)"
+  }
+},
+{
+  "type": "way",
+  "id": 1134809630,
+  "center": {
+    "lat": 49.2802882,
+    "lon": 11.4533839
+  },
+  "tags": {
+    "cycleway:left": "separate",
+    "cycleway:right": "no",
+    "hgv": "delivery",
+    "highway": "residential",
+    "lanes": "3",
+    "lanes:backward": "2",
+    "lanes:forward": "1",
+    "lit": "yes",
+    "maxspeed": "30",
+    "maxspeed:type": "DE:zone30",
+    "name": "Ringstraße",
+    "sidewalk": "separate",
+    "smoothness": "good",
+    "surface": "asphalt",
+    "turn:lanes:backward": "left;through|right",
+    "wikimedia_commons": "Category:Ringstraße (Neumarkt in der Oberpfalz)"
+  }
+},
+{
+  "type": "way",
+  "id": 1186051937,
+  "center": {
+    "lat": 49.2779864,
+    "lon": 11.4553964
+  },
+  "tags": {
+    "cycleway:left": "separate",
+    "cycleway:right": "no",
+    "hgv": "delivery",
+    "highway": "residential",
+    "lanes": "2",
+    "lit": "yes",
+    "maxspeed": "30",
+    "maxspeed:type": "DE:zone30",
+    "name": "Ringstraße",
+    "sidewalk": "separate",
+    "surface": "asphalt",
+    "wikimedia_commons": "Category:Ringstraße (Neumarkt in der Oberpfalz)"
+  }
+},
+{
+  "type": "way",
+  "id": 1186051938,
+  "center": {
+    "lat": 49.2770235,
+    "lon": 11.4573588
+  },
+  "tags": {
+    "cycleway:left": "no",
+    "cycleway:right": "separate",
+    "highway": "secondary",
+    "lanes": "2",
+    "lanes:backward": "1",
+    "lanes:forward": "1",
+    "lit": "yes",
+    "maxspeed": "50",
+    "maxspeed:type": "DE:urban",
+    "name": "Ringstraße",
+    "priority_road": "designated",
+    "ref": "St 2240",
+    "sidewalk": "separate",
+    "surface": "asphalt",
+    "turn:lanes:backward": "through;right",
+    "wikimedia_commons": "Category:Ringstraße (Neumarkt in der Oberpfalz)"
+  }
+},
+{
+  "type": "way",
+  "id": 1186051939,
+  "center": {
+    "lat": 49.2770024,
+    "lon": 11.4579814
+  },
+  "tags": {
+    "cycleway:left": "no",
+    "cycleway:right": "separate",
+    "highway": "secondary",
+    "lanes": "3",
+    "lanes:backward": "1",
+    "lanes:forward": "2",
+    "lit": "yes",
+    "maxspeed": "50",
+    "maxspeed:type": "DE:urban",
+    "name": "Ringstraße",
+    "priority_road": "designated",
+    "ref": "St 2240",
+    "sidewalk": "separate",
+    "smoothness": "good",
+    "surface": "asphalt",
+    "turn:lanes:forward": "left|through",
+    "wikimedia_commons": "Category:Ringstraße (Neumarkt in der Oberpfalz)"
+  }
+},
+{
+  "type": "way",
+  "id": 1186051968,
+  "center": {
+    "lat": 49.2769686,
+    "lon": 11.4588892
+  },
+  "tags": {
+    "cycleway:left": "no",
+    "cycleway:right": "separate",
+    "highway": "secondary",
+    "lanes": "3",
+    "lanes:backward": "1",
+    "lanes:forward": "2",
+    "lit": "yes",
+    "maxspeed": "50",
+    "maxspeed:type": "DE:urban",
+    "name": "Ringstraße",
+    "priority_road": "designated",
+    "ref": "St 2240",
+    "sidewalk": "separate",
+    "smoothness": "good",
+    "surface": "asphalt",
+    "turn:lanes:forward": "left|through",
+    "wikimedia_commons": "Category:Ringstraße (Neumarkt in der Oberpfalz)"
+  }
+},
+{
+  "type": "way",
+  "id": 1186051976,
+  "center": {
+    "lat": 49.2800375,
+    "lon": 11.4538074
+  },
+  "tags": {
+    "cycleway:left": "no",
+    "cycleway:right": "separate",
+    "hgv": "delivery",
+    "highway": "residential",
+    "lanes": "1",
+    "lit": "yes",
+    "maxspeed": "30",
+    "maxspeed:type": "DE:zone30",
+    "name": "Ringstraße",
+    "oneway": "yes",
+    "sidewalk:left": "no",
+    "sidewalk:right": "separate",
+    "surface": "asphalt",
+    "wikimedia_commons": "Category:Ringstraße (Neumarkt in der Oberpfalz)"
+  }
+},
+{
+  "type": "way",
+  "id": 1200685008,
+  "center": {
+    "lat": 49.2791536,
+    "lon": 11.4623664
+  },
+  "tags": {
+    "cycleway:both": "no",
+    "hgv": "delivery",
+    "highway": "tertiary",
+    "lanes": "1",
+    "lit": "yes",
+    "maxspeed": "30",
+    "maxspeed:type": "DE:zone30",
+    "name": "Kapuzinerstraße",
+    "oneway": "yes",
+    "parking:both": "no",
+    "priority_road": "designated",
+    "sidewalk:left": "no",
+    "sidewalk:right": "separate",
+    "smoothness": "good",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 1200685009,
+  "center": {
+    "lat": 49.2791536,
+    "lon": 11.4623664
+  },
+  "tags": {
+    "cycleway:both": "no",
+    "hgv": "delivery",
+    "highway": "tertiary",
+    "lanes": "1",
+    "lit": "yes",
+    "maxspeed": "30",
+    "maxspeed:type": "DE:zone30",
+    "name": "Kapuzinerstraße",
+    "oneway": "yes",
+    "parking:both": "no",
+    "priority_road": "designated",
+    "sidewalk:left": "no",
+    "sidewalk:right": "separate",
+    "smoothness": "good",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 1200685010,
+  "center": {
+    "lat": 49.2789827,
+    "lon": 11.4628848
+  },
+  "tags": {
+    "cycleway:both": "no",
+    "highway": "tertiary",
+    "lanes": "1",
+    "lit": "yes",
+    "maxspeed": "50",
+    "maxspeed:type": "DE:urban",
+    "name": "Kapuzinerstraße",
+    "oneway": "yes",
+    "parking:both": "no",
+    "sidewalk:left": "no",
+    "sidewalk:right": "separate",
+    "smoothness": "good",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 1200685011,
+  "center": {
+    "lat": 49.2790163,
+    "lon": 11.4628939
+  },
+  "tags": {
+    "cycleway:both": "no",
+    "highway": "tertiary",
+    "lanes": "1",
+    "lit": "yes",
+    "maxspeed": "50",
+    "maxspeed:type": "DE:urban",
+    "name": "Kapuzinerstraße",
+    "oneway": "yes",
+    "parking:both": "no",
+    "sidewalk:left": "no",
+    "sidewalk:right": "separate",
+    "smoothness": "good",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 1200685016,
+  "center": {
+    "lat": 49.2787676,
+    "lon": 11.4631590
+  },
+  "tags": {
+    "cycleway:both": "no",
+    "highway": "tertiary",
+    "lanes": "1",
+    "lit": "yes",
+    "maxspeed": "50",
+    "maxspeed:type": "DE:urban",
+    "name": "Kapuzinerstraße",
+    "oneway": "yes",
+    "parking:both": "no",
+    "sidewalk:left": "no",
+    "sidewalk:right": "separate",
+    "smoothness": "good",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 1200685017,
+  "center": {
+    "lat": 49.2787639,
+    "lon": 11.4632144
+  },
+  "tags": {
+    "cycleway:both": "no",
+    "highway": "tertiary",
+    "lanes": "1",
+    "lit": "yes",
+    "maxspeed": "50",
+    "maxspeed:type": "DE:urban",
+    "name": "Kapuzinerstraße",
+    "oneway": "yes",
+    "parking:both": "no",
+    "sidewalk:left": "no",
+    "sidewalk:right": "separate",
+    "smoothness": "good",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 1208116081,
+  "center": {
+    "lat": 49.2771910,
+    "lon": 11.4560758
+  },
+  "tags": {
+    "cycleway:left": "no",
+    "cycleway:right": "separate",
+    "hazard": "children",
+    "hgv": "delivery",
+    "highway": "residential",
+    "lanes": "1",
+    "lit": "yes",
+    "maxspeed": "30",
+    "maxspeed:type": "DE:zone30",
+    "name": "Ringstraße",
+    "oneway": "yes",
+    "sidewalk:left": "no",
+    "sidewalk:right": "separate",
+    "surface": "asphalt",
+    "wikimedia_commons": "Category:Ringstraße (Neumarkt in der Oberpfalz)"
+  }
+},
+{
+  "type": "way",
+  "id": 1208116082,
+  "center": {
+    "lat": 49.2771180,
+    "lon": 11.4560000
+  },
+  "tags": {
+    "cycleway:left": "no",
+    "cycleway:right": "separate",
+    "hgv": "delivery",
+    "highway": "residential",
+    "lanes": "2",
+    "lit": "yes",
+    "maxspeed": "30",
+    "maxspeed:type": "DE:zone30",
+    "name": "Ringstraße",
+    "oneway": "yes",
+    "sidewalk:left": "no",
+    "sidewalk:right": "separate",
+    "surface": "asphalt",
+    "turn:lanes": "left|right",
+    "wikimedia_commons": "Category:Ringstraße (Neumarkt in der Oberpfalz)"
+  }
+},
+{
+  "type": "way",
+  "id": 1208116084,
+  "center": {
+    "lat": 49.2772743,
+    "lon": 11.4559401
+  },
+  "tags": {
+    "cycleway:both": "no",
+    "hgv": "delivery",
+    "highway": "residential",
+    "lanes": "2",
+    "lit": "yes",
+    "maxspeed": "30",
+    "maxspeed:type": "DE:zone30",
+    "name": "Ringstraße",
+    "oneway": "yes",
+    "sidewalk:left": "no",
+    "sidewalk:right": "separate",
+    "surface": "asphalt",
+    "turn:lanes": "left|right",
+    "wikimedia_commons": "Category:Ringstraße (Neumarkt in der Oberpfalz)"
+  }
+},
+{
+  "type": "way",
+  "id": 1239734540,
+  "center": {
+    "lat": 49.2803246,
+    "lon": 11.4621459
+  },
+  "tags": {
+    "cycleway:both": "no",
+    "hgv": "delivery",
+    "highway": "tertiary",
+    "lane_markings": "no",
+    "lanes": "2",
+    "lit": "yes",
+    "maxspeed": "30",
+    "maxspeed:type": "DE:zone30",
+    "name": "Kapuzinerstraße",
+    "parking:both": "no",
+    "sidewalk": "separate",
+    "smoothness": "excellent",
+    "surface": "asphalt"
+  }
+}
+
+  ]
+}

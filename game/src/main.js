@@ -4,13 +4,17 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { VEHICLES, VEHICLE_BY_ID, CLASS_LABEL, STYLE_LABEL, physicsOf, displayKmh } from './vehicles.js';
 import { createWorld, LIMIT, geoAt } from './world.js';
+import { createPhysics } from './physics.js';
 import { addressAt, formatAddress } from './streets.js';
 import { drawCityMap } from './map-draw.js';
 import { buildVehicle, disposeVehicle, radialTexture } from './models.js';
 import { GameAudio } from './audio.js';
 import { createUI } from './ui.js';
+import { createControls } from './controls.js';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -21,7 +25,7 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPrefere
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.4));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.92;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -42,6 +46,7 @@ scene.add(ambient);
 const sun = new THREE.DirectionalLight(0xffc27a, 3.1);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.radius = 2.2;
 sun.shadow.camera.near = 10;
 sun.shadow.camera.far = 420;
 sun.shadow.camera.left = -95; sun.shadow.camera.right = 95;
@@ -50,22 +55,85 @@ sun.shadow.bias = -0.0004;
 sun.shadow.normalBias = 0.05;
 scene.add(sun);
 scene.add(sun.target);
+// Fülllicht von der Gegenseite: hebt Schatten an und gibt ihnen einen kühlen Ton
+const fill = new THREE.DirectionalLight(0xa9c9ff, 0.55);
+fill.position.set(90, 70, 60);
+scene.add(fill);
+scene.add(fill.target);
 // Scheinwerfer des Fahrers
 const headLight = new THREE.SpotLight(0xfff2dd, 16, 70, 0.5, 0.65, 1.4);
 headLight.castShadow = false;
 scene.add(headLight);
 scene.add(headLight.target);
 
-// ── Post-Processing: Bloom + ACES ─────────────────────────────────────
-const composer = new EffectComposer(renderer);
+// ── Post-Processing: MSAA + GTAO + Bloom + ACES + Farb-Grading ────────
+// 4-fach MSAA im Composer (Kantenglättung auch mit Post-Effekten)
+const rtSize = renderer.getDrawingBufferSize(new THREE.Vector2());
+const composerRT = new THREE.WebGLRenderTarget(Math.max(2, rtSize.x), Math.max(2, rtSize.y), { type: THREE.HalfFloatType, samples: 4 });
+const composer = new EffectComposer(renderer, composerRT);
 composer.addPass(new RenderPass(scene, camera));
-const bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.62, 0.42, 0.7);
+// Bodennahmen-Schatten (GTAO, echte Umgebungsverdeckung): nur auf Stufe „hoch“, per ?gtao=0 abschaltbar
+const gtao = new GTAOPass(scene, camera, Math.max(2, Math.floor(rtSize.x)), Math.max(2, Math.floor(rtSize.y)), undefined,
+  { radius: 1.05, distanceExponent: 1.5, thickness: 0.9, scale: 1.1, samples: 16, distanceFallOff: 1.0, screenSpaceRadius: false },
+  { lumaPhi: 10, depthPhi: 2.2, normalPhi: 3.2, radius: 6, radiusExponent: 1, rings: 2, samples: 12 });
+gtao.output = GTAOPass.OUTPUT.Default;
+gtao.blendIntensity = 0.78;
+gtao.enabled = false;
+composer.addPass(gtao);
+const bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.12, 0.64, 0.8);
 composer.addPass(bloom);
 composer.addPass(new OutputPass());
+// Farb-Grading: Schärfe, Vibrance, Kontrast, Split-Toning, Vignette, feine Körnung (stilisierter, knackiger Look)
+const grade = new ShaderPass({
+  uniforms: {
+    tDiffuse: { value: null }, uTexel: { value: new THREE.Vector2(1 / 1280, 1 / 720) },
+    uSat: { value: 1.2 }, uCon: { value: 1.09 }, uVig: { value: 0.32 }, uGrain: { value: 0.014 }, uSharp: { value: 0.24 }, uWarm: { value: 0.12 }, uLift: { value: 0.0 }, uGamma: { value: 1.0 },
+  },
+  vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  fragmentShader: `
+    uniform sampler2D tDiffuse; uniform vec2 uTexel;
+    uniform float uSat, uCon, uVig, uGrain, uSharp, uWarm, uLift, uGamma;
+    varying vec2 vUv;
+    float rnd(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+    void main() {
+      vec3 c = texture2D(tDiffuse, vUv).rgb;
+      // Schärfe (Unsharp Mask, 4 Nachbarn)
+      vec3 blur = (texture2D(tDiffuse, vUv + vec2(uTexel.x, 0.0)).rgb + texture2D(tDiffuse, vUv - vec2(uTexel.x, 0.0)).rgb
+                 + texture2D(tDiffuse, vUv + vec2(0.0, uTexel.y)).rgb + texture2D(tDiffuse, vUv - vec2(0.0, uTexel.y)).rgb) * 0.25;
+      c = clamp(c + (c - blur) * uSharp, 0.0, 1.0);
+      // Lift / Gamma
+      c = c * (1.0 - uLift) + uLift;
+      c = pow(max(c, vec3(0.0)), vec3(uGamma));
+      // Vibrance: gedeckte Farben bekommen mehr Sättigung als schon bunte
+      float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+      float mx = max(c.r, max(c.g, c.b)), mn = min(c.r, min(c.g, c.b));
+      float sat0 = mx - mn;
+      float vs = uSat + (1.0 - uSat) * smoothstep(0.35, 0.85, sat0) * 0.55;
+      c = mix(vec3(l), c, vs);
+      // Kontrast um 0.46
+      c = (c - 0.46) * uCon + 0.46;
+      // Split-Toning: warme Lichter, kühle Schatten
+      float l2 = smoothstep(0.12, 0.82, dot(c, vec3(0.2126, 0.7152, 0.0722)));
+      vec3 warmHi = vec3(1.0 + uWarm * 0.1, 1.0 + uWarm * 0.035, 1.0 - uWarm * 0.085);
+      vec3 coolLo = vec3(1.0 - uWarm * 0.05, 1.0 - uWarm * 0.01, 1.0 + uWarm * 0.09);
+      c *= mix(coolLo, warmHi, l2);
+      // Vignette
+      vec2 q = vUv - 0.5;
+      float v = 1.0 - smoothstep(0.3, 0.92, length(q) * 1.28);
+      c *= mix(1.0, v, uVig);
+      // feine Körnung gegen Banding
+      c += (rnd(vUv * 811.0 + fract(uGrain * 1000.0)) - 0.5) * uGrain;
+      gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
+    }`,
+});
+composer.addPass(grade);
 
 // ── Welt ──────────────────────────────────────────────────────────────
-const world = createWorld(scene);
-const atmoRefs = { scene, renderer, sun, hemi, bloom, ambient, headLight };
+// Jolt-Physik (WASM) vorbereiten; world bekommt das Modul für Collider, Verkehr und Trümmer
+const phys = createPhysics();
+const world = createWorld(scene, phys);
+phys.init();
+const atmoRefs = { scene, renderer, sun, hemi, bloom, ambient, headLight, fill, gtao, grade, camera };
 const ATMO_MODES = ['abend', 'tag', 'nacht'];
 const ATMO_LABEL = { abend: 'Abend', tag: 'Mittag', nacht: 'Nacht' };
 let atmoIndex = Math.max(0, ATMO_MODES.indexOf(params.get('atmo') || 'abend'));
@@ -133,7 +201,7 @@ const CAM_MODES = [
   { name: 'Weit', dist: 9.6, height: 4.0, lookUp: 1.3, lookAhead: 5.5 },
   { name: 'Helm', dist: 0, height: 1.66, lookUp: 1.45, lookAhead: 12 },
 ];
-const camState = { x: SPAWN.x, y: 2.4, z: SPAWN.z + 6.5, lx: SPAWN.x, ly: 1.2, lz: SPAWN.z, fov: 62 };
+const camState = { x: SPAWN.x, y: 2.4, z: SPAWN.z + 6.5, lx: SPAWN.x, ly: 1.2, lz: SPAWN.z, fov: 62, roll: 0 };
 
 // Kontaktschatten unter dem Fahrzeug (auch ohne Echtzeitschatten)
 const contactShadow = new THREE.Mesh(
@@ -143,6 +211,50 @@ const contactShadow = new THREE.Mesh(
 contactShadow.rotation.x = -Math.PI / 2;
 contactShadow.renderOrder = 1;
 scene.add(contactShadow);
+
+// ── Trümmer (Jolt-Bodys → InstancedMesh) ──────────────────────────────
+const DEBRIS_MAX = 40;
+const debrisMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.55, metalness: 0.55, envMapIntensity: 0.9 }), DEBRIS_MAX);
+debrisMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+debrisMesh.frustumCulled = false; debrisMesh.castShadow = true; debrisMesh.receiveShadow = true;
+debrisMesh.count = 0;
+scene.add(debrisMesh);
+const debrisOut = Array.from({ length: DEBRIS_MAX }, () => ({ x: 0, y: 0, z: 0, qx: 0, qy: 0, qz: 0, qw: 1, s: 0.1 }));
+const debDummy = new THREE.Object3D();
+const DEB_COLS = [0x55595f, 0x3a3d42, 0x8a6a3a, 0x2c2f33];
+let debrisCount = 0;
+function syncDebrisMesh() {
+  const n = phys.readDebris(debrisOut);
+  debrisCount = n;
+  for (let i = 0; i < n; i++) {
+    const d = debrisOut[i];
+    debDummy.position.set(d.x, d.y, d.z);
+    debDummy.quaternion.set(d.qx, d.qy, d.qz, d.qw);
+    const sg = d.s * 1.25;
+    debDummy.scale.set(sg * 0.9, sg * 0.6, sg * 1.25);
+    debDummy.updateMatrix();
+    debrisMesh.setMatrixAt(i, debDummy.matrix);
+  }
+  if (!debrisMesh.userData.colored) {
+    for (let i = 0; i < DEBRIS_MAX; i++) debrisMesh.setColorAt(i, tmpColor.setHex(DEB_COLS[i % DEB_COLS.length]));
+    if (debrisMesh.instanceColor) debrisMesh.instanceColor.needsUpdate = true;
+    debrisMesh.userData.colored = true;
+  }
+  debrisMesh.count = n;
+  debrisMesh.instanceMatrix.needsUpdate = true;
+}
+// Jolt-Kontakte: Trümmer schlagen auf → Funken (gelb/orange) + Staub (grau), Positional-Sound
+let emitContact = 0;
+phys.onContact = (x, y, z, speed) => {
+  if (ui.reduceFx) return;
+  const p = Math.min(1, speed / 12);
+  const sparks = Math.round(2 + p * 6);
+  for (let i = 0; i < sparks; i++) {
+    spawnParticle(x, Math.max(0.06, y), z, (Math.random() - 0.5) * (3 + p * 6), 0.6 + Math.random() * (2 + p * 4), (Math.random() - 0.5) * (3 + p * 6), 0.18 + Math.random() * 0.22, Math.random() < 0.6 ? 0xffc45a : 0xffe2a0, 9);
+  }
+  if (speed > 4 && emitContact <= 0) { emitContact = 0.09; for (let i = 0; i < 3; i++) spawnParticle(x, 0.2, z, (Math.random() - 0.5) * 1.5, 0.4 + Math.random() * 0.8, (Math.random() - 0.5) * 1.5, 0.5 + Math.random() * 0.4, 0x8d8a84, 0.6); if (audio.ctx) audio.noise(0.08, 900 + Math.random() * 600, 1.2, 0.08 + p * 0.08, 0, 'bandpass'); }
+};
+phys.onCarHit = (car, impact) => { /* Funken kommen über Physik-Kontakte; Auto-Klang über onCrash (Horn) */ void car; void impact; };
 
 // ── Fahrzeug ausrüsten ────────────────────────────────────────────────
 function equipVehicle(id, silent = false) {
@@ -407,58 +519,85 @@ function updateMissionHud() {
 }
 let pendingSpot = null;
 
-// ── Eingabe ───────────────────────────────────────────────────────────
+// ── Eingabe: Tasten, Touch-Knöpfe, Lenkung, Gamepad (Logik in controls.js) ──
 const keys = new Set();
+const controls = createControls({
+  keys,
+  onAction: (id) => performAction(id),
+  onStatus: () => { try { ui.syncControlsUi(); } catch { /* UI noch nicht bereit */ } },
+  onToast: (msg) => toast(msg, '', 2800),
+});
+function performAction(act) {
+  // Gamepad und Tipp-Knöpfe bedienen auch die Menüs (Starten, Weiterfahren, Karte/Garage schließen)
+  if (mode === 'title') {
+    if (act === 'interact' || act === 'pause') ui.startGame();
+    return;
+  }
+  if (mode === 'paused') {
+    if (act === 'interact' || act === 'pause') ui.resumeGame();
+    return;
+  }
+  if (mode === 'map') {
+    if (act === 'map') closeMap();
+    return;
+  }
+  if (mode === 'garage') {
+    if (act === 'garage') ui.closeGarage();
+    return;
+  }
+  if (mode !== 'playing') return;
+  if (act === 'interact') tryInteract();
+  else if (act === 'garage') ui.openGarage('playing');
+  else if (act === 'camera') {
+    camMode = (camMode + 1) % CAM_MODES.length;
+    toast(`Kamera: ${CAM_MODES[camMode].name}`, '', 1200);
+  } else if (act === 'map') openMap();
+  else if (act === 'light') {
+    atmoIndex = (atmoIndex + 1) % ATMO_MODES.length;
+    world.setAtmosphere(ATMO_MODES[atmoIndex], atmoRefs);
+    toast(`Licht: ${ATMO_LABEL[ATMO_MODES[atmoIndex]]}`, '', 1400);
+  } else if (act === 'reset') resetToRoad();
+  else if (act === 'horn') audio.horn();
+  else if (act === 'mute') ui.setMuted(!audio.muted);
+  else if (act === 'pause') ui.openPause();
+}
 function handleKeyPress(code) {
   if (code === 'Escape') {
     if (mapOpen) closeMap();
     else if (!garageEl.classList.contains('hidden')) ui.closeGarage();
+    else if (!controlsEl.classList.contains('hidden')) ui.closeControls();
+    else if (!touchEditEl.classList.contains('hidden')) ui.closeTouchEdit();
     else if (!helpEl.classList.contains('hidden')) ui.closeHelp();
     else if (!pauseEl.classList.contains('hidden')) ui.resumeGame();
     else if (mode === 'playing') ui.openPause();
     return;
   }
+  const act = controls.actionForCode(code);
   if (mode === 'title') {
     if (code === 'Enter' || code === 'Space') ui.startGame();
     return;
   }
   if (mapOpen) {
-    if (code === 'KeyK' || code === 'Tab') closeMap();
+    if (act === 'map' || code === 'Tab') closeMap();
     return;
   }
-  if (!helpEl.classList.contains('hidden')) return;
+  if (!helpEl.classList.contains('hidden') || !controlsEl.classList.contains('hidden') || !touchEditEl.classList.contains('hidden')) return;
   if (!garageEl.classList.contains('hidden')) {
-    if (code === 'KeyV' || code === 'KeyG') ui.closeGarage();
+    if (act === 'garage') ui.closeGarage();
     return;
   }
   if (mode !== 'playing') {
-    if (code === 'KeyV' || code === 'Enter') {
-      if (!pauseEl.classList.contains('hidden') && code === 'Enter') ui.resumeGame();
-    }
+    if (mode === 'paused' && code === 'Enter') ui.resumeGame();
     return;
   }
-  if (code === 'KeyE') tryInteract();
-  else if (code === 'KeyV' || code === 'KeyG') ui.openGarage('playing');
-  else if (code === 'KeyC') {
-    camMode = (camMode + 1) % CAM_MODES.length;
-    toast(`Kamera: ${CAM_MODES[camMode].name}`, '', 1200);
-  } else if (code === 'KeyK' || code === 'Tab') {
+  if (code === 'Tab') {
     openMap();
-  } else if (code === 'KeyN') {
-    atmoIndex = (atmoIndex + 1) % ATMO_MODES.length;
-    world.setAtmosphere(ATMO_MODES[atmoIndex], atmoRefs);
-    toast(`Licht: ${ATMO_LABEL[ATMO_MODES[atmoIndex]]}`, '', 1400);
-  } else if (code === 'KeyR') {
-    resetToRoad();
-  } else if (code === 'KeyH') {
-    audio.horn();
-  } else if (code === 'KeyM') {
-    ui.setMuted(!audio.muted);
-  } else if (code === 'KeyP') {
-    ui.openPause();
+    return;
   }
+  if (act) performAction(act);
 }
 window.addEventListener('keydown', (e) => {
+  if (controls.isCapturing()) return; // Tastenänderung: controls.js fängt die Taste selbst ab
   const code = e.code;
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Tab'].includes(code)) e.preventDefault();
   if (e.repeat) return;
@@ -466,46 +605,15 @@ window.addEventListener('keydown', (e) => {
   handleKeyPress(code);
 });
 window.addEventListener('keyup', (e) => keys.delete(e.code));
-window.addEventListener('blur', () => keys.clear());
-document.addEventListener('visibilitychange', () => { if (document.hidden) keys.clear(); });
+window.addEventListener('blur', () => { keys.clear(); controls.clearHolds(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { keys.clear(); controls.clearHolds(); } });
 
-// ── Touch-Steuerung (Handy / APK) ─────────────────────────────────────
+// ── Touch-Steuerung (Handy / APK): Knöpfe baut ui.js aus der gespeicherten Belegung ──
 if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) {
   document.documentElement.classList.add('is-touch');
 }
-function bindTouch() {
-  const root = $('touch');
-  if (!root) return;
-  root.querySelectorAll('[data-key]').forEach((btn) => {
-    const code = btn.dataset.key;
-    const down = (e) => {
-      e.preventDefault();
-      try { btn.setPointerCapture(e.pointerId); } catch { /* egal */ }
-      keys.add(code);
-      btn.classList.add('down');
-    };
-    const up = () => { keys.delete(code); btn.classList.remove('down'); };
-    btn.addEventListener('pointerdown', down);
-    btn.addEventListener('pointerup', up);
-    btn.addEventListener('pointercancel', up);
-    btn.addEventListener('lostpointercapture', up);
-    btn.addEventListener('contextmenu', (e) => e.preventDefault());
-  });
-  root.querySelectorAll('[data-tap]').forEach((btn) => {
-    btn.addEventListener('pointerdown', (e) => {
-      e.preventDefault();
-      if (mode === 'playing') handleKeyPress(btn.dataset.tap);
-      btn.classList.add('down');
-    });
-    const up = () => btn.classList.remove('down');
-    btn.addEventListener('pointerup', up);
-    btn.addEventListener('pointercancel', up);
-    btn.addEventListener('pointerleave', up);
-  });
-  const pr = $('prompt');
-  if (pr) pr.addEventListener('pointerdown', (e) => { e.preventDefault(); if (mode === 'playing') handleKeyPress('KeyE'); });
-}
-bindTouch();
+const prPrompt = $('prompt');
+if (prPrompt) prPrompt.addEventListener('pointerdown', (e) => { e.preventDefault(); if (mode === 'playing') controls.tap('interact'); });
 
 function tryInteract() {
   if (pendingSpot) startMission(pendingSpot);
@@ -519,10 +627,14 @@ function resetToRoad() {
 }
 
 // ── Physik (fester Schritt 1/120) ─────────────────────────────────────
-function onCrash(impact, isCar = false) {
+function onCrash(impact, isCar = false, hx = player.x, hz = player.z) {
   if (crashCooldown > 0) return;
   crashCooldown = 0.28;
   const power = Math.min(1, impact / 18);
+  // Jolt: Trümmer von der Unfallstelle; Funken/Staub kommen über den Kontakt-Listener (phys.onContact)
+  phys.spawnDebris(hx, hz, player.vx, player.vz, power);
+  audio.crashAt(hx, hz, { x: player.x, z: player.z, yaw: player.yaw }, 0.5 + power);
+  if (ui.reduceFx) { /* Effekte reduziert: keine zusätzlichen Funken */ }
   player.trauma = Math.min(1, player.trauma + 0.35 + power * 0.4);
   hitstopT = Math.max(hitstopT, 0.035 + power * 0.04);
   audio.crash(0.5 + power * 0.6);
@@ -550,11 +662,11 @@ function onLand(impact, airTime) {
 
 function stepPhysics(dt) {
   const ph = physicsOf(current);
-  const throttleIn = keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0;
-  const brakeIn = keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0;
-  const steerIn = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0);
-  const hand = keys.has('Space');
-  const wantBoost = (keys.has('ShiftLeft') || keys.has('ShiftRight')) && player.energy > 1;
+  const throttleIn = controls.isDown('gas');
+  const brakeIn = controls.isDown('brake');
+  const steerIn = controls.steer();
+  const hand = controls.isDown('drift');
+  const wantBoost = controls.isDown('boost') && player.energy > 1;
 
   const sRate = Math.abs(steerIn) > Math.abs(player.steer) ? 8 : 11;
   player.steer += (steerIn - player.steer) * Math.min(1, sRate * dt);
@@ -649,22 +761,16 @@ function stepPhysics(dt) {
     if (vel.impact > 3.2) onCrash(vel.impact);
   }
 
-  // Kollision mit Verkehr
-  for (const car of world.cars) {
-    const dx = nx - car.x, dz = nz - car.z;
-    if (Math.abs(dx) > 6 || Math.abs(dz) > 6) continue;
-    const d2 = dx * dx + dz * dz;
-    const minD = 3.0;
-    if (d2 < minD * minD) {
-      const d = Math.sqrt(d2) || 0.001;
-      nx = car.x + (dx / d) * minD;
-      nz = car.z + (dz / d) * minD;
-      const vn = player.vx * (dx / d) + player.vz * (dz / d);
+  // Kollision mit Verkehr: enge Rechteck-Prüfung (yaw-genau) – das getroffene Auto wird in Jolt zum
+  // torkelnden Körper (phys.carHit), der Fahrer prallt entlang der Trennachse zurück
+  {
+    const hit = phys.carHit(nx, nz, player.vx, player.vz, world.cars);
+    if (hit) {
+      nx = hit.x; nz = hit.z;
+      const vn = player.vx * hit.ox + player.vz * hit.oz;
       if (vn < 0) {
-        const impact = -vn;
-        player.vx -= (dx / d) * vn * 1.25;
-        player.vz -= (dz / d) * vn * 1.25;
-        if (impact > 2.5) onCrash(impact * 0.9, true);
+        player.vx -= hit.ox * vn * 1.3; player.vz -= hit.oz * vn * 1.3;
+        if (hit.impact > 2.5) onCrash(hit.impact, true, hit.car.x - hit.ox * 1.2, hit.car.z - hit.oz * 1.2);
       }
     }
   }
@@ -783,6 +889,8 @@ function updateCamera(dt, realDt) {
   const speedRatio = Math.min(1.25, player.speed / (ph.top || 1));
   const fovTarget = (camMode === 2 ? 68 : 58) + (ui.reduceFx ? 0 : Math.min(12, speedRatio * 10)) + (player.boosting ? 3 : 0);
   camState.fov += (fovTarget - camState.fov) * Math.min(1, 4 * dt);
+  // Kamera neigt sich mit der Schräglage (Lean-Angle) – ein Viertel der Bike-Schräglage, weich gefedert
+  camState.roll = (camState.roll || 0) + ((player.lean * 0.28) - (camState.roll || 0)) * Math.min(1, 6 * dt);
 
   if (camMode === 2) {
     camera.position.set(player.x + fx * 0.2, player.y + 1.66, player.z + fz * 0.2);
@@ -804,8 +912,10 @@ function updateCamera(dt, realDt) {
     camState.ly += (lyT - camState.ly) * kl;
     camState.lz += (lzT - camState.lz) * kl;
     camera.position.set(camState.x, camState.y, camState.z);
+    // Unity-Feel: bei Tempo leicht nach vorn schauen (Look-Ahead), Federung dämpft das Einfedern
     camera.lookAt(camState.lx, camState.ly, camState.lz);
   }
+  camera.rotation.z += camState.roll || 0;
   // Screenshake über Trauma (echte Zeit)
   if (player.trauma > 0) {
     player.trauma = Math.max(0, player.trauma - 1.5 * realDt);
@@ -841,6 +951,13 @@ function updateEffects(dt) {
       (Math.random() - 0.5) * 1.5 - fx * 0.6, 0.7 + Math.random() * 0.9, (Math.random() - 0.5) * 1.5 - fz * 0.6,
       0.42 + Math.random() * 0.3, 0xc9c4b8, 1.2
     );
+  }
+  // Reifenspray vom Asphalt bei Tempo (nasse Fahrbahn, Effekseer-Workflow: Reifenrauch/Spray)
+  if (player.grounded && player.speed > 9 && emitDrift <= -0.03) {
+    emitDrift = 0.05;
+    const off = current.type === 'moto' ? 0.75 : 0.5;
+    spawnParticle(player.x - fx * off + (Math.random() - 0.5) * 0.25, player.y + 0.12, player.z - fz * off + (Math.random() - 0.5) * 0.25,
+      (Math.random() - 0.5) * 0.9, 0.35 + Math.random() * 0.6, (Math.random() - 0.5) * 0.9, 0.3 + Math.random() * 0.2, 0x8f8c86, 0.9);
   }
   updateParticles(dt);
 }
@@ -943,6 +1060,14 @@ function drawMinimap() {
     mg.beginPath(); mg.arc(cx, cy, 13, 0, Math.PI * 2); mg.stroke();
     mg.fillStyle = mg.strokeStyle;
     mg.beginPath(); mg.arc(cx, cy, 4.5, 0, Math.PI * 2); mg.fill();
+  }
+  // Verkehr (graue Punkte) – die Autos melden sich über Jolt/NavMesh, sichtbar als leichte Bewegung
+  mg.fillStyle = '#c9cdd2';
+  for (const car of world.cars) {
+    if (!near(car.x, car.z, 6)) continue;
+    const x = TX(car.x), y = TZ(car.z);
+    if (x < 4 || x > W - 4 || y < 4 || y > H - 4) continue;
+    mg.fillRect(x - 2.2, y - 2.2, 4.4, 4.4);
   }
   // Spielerpfeil
   mg.save();
@@ -1060,8 +1185,12 @@ function updateHud(realDt) {
 
 // ── Oberfläche: Garage, Pause, Hilfe, Einstellungen ──────────────────
 const titleEl = $('title'), hudEl = $('hud'), garageEl = $('garage'), pauseEl = $('pause'), helpEl = $('help'), mapEl = $('map');
+const controlsEl = $('controls'), touchEditEl = $('touchedit');
+// GTAO nur auf Stufe „hoch“; ?gtao=0 schaltet es global aus (z. B. für schwache Grafikkarten)
+const gtaoParam = params.get('gtao');
+let gtaoWanted = gtaoParam === null ? true : !(gtaoParam === '0' || gtaoParam === 'off' || gtaoParam === 'false');
 const ui = createUI({
-  audio, player, world, keys, camera, renderer, composer, scene, sun, bloom, params, SAVE_KEY, DEFAULT_SAVE,
+  audio, player, world, keys, controls, camera, renderer, composer, scene, sun, fill, bloom, grade, gtao, gtaoWanted: () => gtaoWanted, params, SAVE_KEY, DEFAULT_SAVE,
   titleEl, hudEl, garageEl, pauseEl, helpEl, equipVehicle, updateStats, toast,
   getSave: () => save, setSave: (s) => { save = s; }, persist,
   getMode: () => mode, setMode: (m) => { mode = m; },
@@ -1069,6 +1198,34 @@ const ui = createUI({
 });
 $('mapClose')?.addEventListener('click', () => closeMap());
 mapEl?.addEventListener('click', (e) => { if (e.target === mapEl) closeMap(); });
+
+// ── Frame-Time-Profiling (Taste F1): Zeiten, Jolt, NavMesh, Draw-Calls ──
+const perfEl = document.createElement('div');
+perfEl.id = 'perf';
+perfEl.style.cssText = 'position:fixed;left:10px;bottom:10px;z-index:99;display:none;padding:6px 9px;background:rgba(28,30,32,0.82);color:#e9e4d8;font:11px/1.45 ui-monospace,Menlo,Consolas,monospace;white-space:pre;pointer-events:none;border-left:2px solid #e0a23a';
+document.body.appendChild(perfEl);
+const perf = { on: params.get('perf') === '1', frames: 0, t: 0, msSum: 0, msMax: 0, work: 0, workSum: 0, last: 0 };
+window.addEventListener('keydown', (e) => { if (e.code === 'F1') { perf.on = !perf.on; perfEl.style.display = perf.on ? 'block' : 'none'; e.preventDefault(); } });
+function perfNow() { return performance.now(); }
+function updatePerf(realDt) {
+  if (!perf.on) return;
+  perf.frames++; perf.t += realDt;
+  if (perf.frames > 1 && perf.last) { const d = perfNow() - perf.last; perf.msSum += d; if (d > perf.msMax) perf.msMax = d; }
+  perf.last = perfNow();
+  if (perf.t < 0.5) return;
+  const avg = perf.msSum / Math.max(1, perf.frames - 1);
+  perfEl.textContent = [
+    `FPS ${Math.round(perf.frames / perf.t)}  ·  ${avg.toFixed(1)} ms (max ${perf.msMax.toFixed(0)})`,
+    `Tick ${(perf.workSum / perf.frames).toFixed(1)} ms  ·  draw ${renderer.info.render.calls}  ·  tris ${(renderer.info.render.triangles / 1000).toFixed(0)}k`,
+    `Jolt ${phys.ready ? 'an' : (phys.error ? 'Fehler: ' + phys.error : 'lädt')}  ·  Körper ${phys.stats().bodies}  ·  Häuser ${phys.stats().houses}  ·  Trümmer ${phys.stats().debris}`,
+    `NavMesh ${world.nav.ready ? 'an (' + world.nav.stats().tris + ' Dreiecke)' : (world.nav.error || 'lädt')}  ·  Häuser-LOD ${JSON.stringify(world.lodStats())}`,
+    `F1 = Messung an/aus`,
+  ].join('\n');
+  perf.msSum = 0; perf.msMax = 0; perf.frames = 0; perf.t = 0; perf.workSum = 0;
+}
+// Tick-Zeit messen
+const _tickOrig = tick;
+function tickMeasure(dt, realDt) { const t0 = perfNow(); _tickOrig(dt, realDt); perf.workSum += perfNow() - t0; }
 
 // ── Schleife ──────────────────────────────────────────────────────────
 const timer = new THREE.Timer();
@@ -1079,8 +1236,9 @@ let acc = 0;
 function tick(dt, realDt) {
   time += realDt;
   frameCount++;
+  controls.update(realDt);
   const worldDt = mode === 'playing' ? dt : mode === 'title' ? dt * 0.4 : dt * 0.15;
-  world.update(worldDt, time, player.x, player.z);
+  world.update(worldDt, time, player.x, player.z, camera);
 
   if (mode === 'playing') {
     if (hitstopT > 0) {
@@ -1092,6 +1250,10 @@ function tick(dt, realDt) {
       if (acc > FIXED * 10) acc = 0;
       updateMissions(dt);
     }
+    // Jolt: fester 1/120-Takt, Autos auf Kurs, Trümmer auslesen, Funken/Staub aus Kontakten
+    emitContact -= dt;
+    phys.step(dt, player.x, player.z);
+    syncDebrisMesh();
     updateEffects(dt);
   } else {
     updateParticles(dt); // Partikel ausklingen lassen
@@ -1128,18 +1290,28 @@ function tick(dt, realDt) {
   // Audio
   if (mode === 'playing' && audio.ctx) {
     const ph = physicsOf(current);
-    const throttle = keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0;
+    const throttle = controls.isDown('gas') ? 1 : 0;
     audio.updateEngine(player.speed / (ph.top || 1), throttle, player.boosting ? 1 : 0, player.grounded);
   } else if (audio.ctx) {
     audio.silenceEngine();
   }
 
   updateHud(realDt);
+  updatePerf(realDt);
 
   bloom.strength = ui.reduceFx ? 0 : (world.baseBloom ?? 0.1);
+  // Grading je Lichtstimmung (Werte kommen aus world-atmo.js): Vibrance, Kontrast, Toning, Vignette, Schärfe
+  const gr = world.grade || GRADE_DEFAULT;
+  const gu = grade.uniforms;
+  gu.uSat.value = gr.sat; gu.uCon.value = gr.con; gu.uVig.value = gr.vig; gu.uGrain.value = gr.grain;
+  gu.uSharp.value = gr.sharp; gu.uWarm.value = gr.warm; gu.uLift.value = gr.lift; gu.uGamma.value = gr.gamma;
+  renderer.getDrawingBufferSize(gradeSize);
+  gu.uTexel.value.set(1 / Math.max(1, gradeSize.x), 1 / Math.max(1, gradeSize.y));
   if (!skipRender) renderNow();
 }
 let skipRender = false;
+const gradeSize = new THREE.Vector2(1280, 720);
+const GRADE_DEFAULT = { sat: 1.2, con: 1.09, vig: 0.32, grain: 0.014, sharp: 0.24, warm: 0.12, lift: 0, gamma: 1 };
 function renderNow() {
   if (ui.qualityLevel === 'low' || ui.reduceFx) renderer.render(scene, camera);
   else composer.render();
@@ -1148,7 +1320,7 @@ function renderNow() {
 renderer.setAnimationLoop(() => {
   timer.update();
   const dt = Math.min(Math.max(timer.getDelta(), 0), 0.05);
-  tick(dt, dt);
+  tickMeasure(dt, dt);
 });
 
 ui.applyQuality();
@@ -1158,14 +1330,14 @@ $('mission').classList.add('hidden');
 
 // Test- und Debug-Schnittstelle (wird von Playwright/Prüfskripten benutzt)
 window.__game = {
-  THREE, renderer, scene, camera, world, player, mission, save: () => save, keys,
+  THREE, renderer, scene, camera, world, player, mission, save: () => save, keys, controls,
   state: () => ({
     mode, x: player.x, z: player.z, y: player.y, yaw: player.yaw, speed: player.speed,
     kmh: displayKmh(player.speed), energy: player.energy, credits: save.credits, xp: save.xp,
     level: levelOf(save.xp), vehicle: current.id, vehicleType: current.type, grounded: player.grounded,
     mission: mission.active ? { kind: mission.active.kind, obj: mission.active.obj, x: mission.active.x, z: mission.active.z } : null,
     picks: world.pickups.filter((p) => p.collected).length, pendingSpot: pendingSpot ? pendingSpot.id : null,
-    camMode, atmo: ATMO_MODES[atmoIndex], frame: frameCount, mapOpen,
+    camMode, atmo: ATMO_MODES[atmoIndex], frame: frameCount, mapOpen, steerMode: controls.steerMode,
     address: formatAddress(addressAt(player.x, player.z)),
     district: world.districtOf(player.x, player.z),
     chunks: world.streamStats(),
@@ -1177,9 +1349,15 @@ window.__game = {
     try { for (let i = 0; i < n; i++) tick(dt, dt); } finally { skipRender = false; }
   },
   render: () => { renderNow(); },
+  phys, nav: world.nav,
+  perf: { toggle: (v) => { perf.on = v === undefined ? !perf.on : !!v; perfEl.style.display = perf.on ? 'block' : 'none'; return perf.on; }, text: () => perfEl.textContent },
+  crash: (power = 1) => onCrash(8 + power * 12), debInfo: () => ({ count: debrisCount, stats: phys.stats(), nav: world.nav.stats(), navErr: world.nav.error }),
   start: () => ui.startGame(), equip: equipVehicle, buy: (id) => ui.buyOrSelect(VEHICLE_BY_ID[id]), openMap, closeMap,
   startMissionForTest: (spot) => startMission(spot),
   teleport: (x, z, yaw = player.yaw) => { player.x = x; player.z = z; player.yaw = yaw; player.vx = player.vz = 0; },
   setQuality: (q) => ui.setQuality(q),
   setAtmo: (m) => { atmoIndex = Math.max(0, ATMO_MODES.indexOf(m)); world.setAtmosphere(ATMO_MODES[atmoIndex], atmoRefs); },
+  gtao,
+  setGtao: (b) => { gtaoWanted = !!b; ui.applyQuality(); return { wanted: gtaoWanted, enabled: gtao.enabled }; },
+  quality: () => ui.qualityLevel,
 };

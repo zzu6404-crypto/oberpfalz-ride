@@ -1,5 +1,6 @@
 // Oberpfalz Ride – Grundwerte und Geometrie-Hilfen der Stadt Neumarkt.
-export const LIMIT = { xMin: -618, xMax: 618, zMin: -618, zMax: 618 };
+// Spielgrenze = Korridor Bahnhof – Altstadt – NeuerMarkt (Datenregion tools: x -600..640, z -1010..640)
+export const LIMIT = { xMin: -590, xMax: 630, zMin: -1000, zMax: 630 };
 
 export function mulberry32(seed) {
   let a = seed >>> 0;
@@ -84,7 +85,7 @@ export function decodeCity(raw) {
       const r = row.split('~'), code = r[0];
       return {
         st: code[0], col: parseInt(code.slice(1, 7), 16), rcol: parseInt(code.slice(7, 13), 16),
-        n: r[1] || '', walls: r[2].split(';').map(dec3), roofs: r[3].split(';').map(dec3),
+        n: '', a: r[1] || '', walls: r[2].split(';').map(dec3), roofs: r[3].split(';').map(dec3),
         p: decFoot(r[4]), k: STK[code[0]] || 'house',
       };
     })

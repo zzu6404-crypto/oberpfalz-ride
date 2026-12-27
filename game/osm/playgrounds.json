@@ -1,0 +1,315 @@
+{
+  "version": 0.6,
+  "generator": "Overpass API via overpass-rust v.0.3.7",
+  "osm3s": {
+    "timestamp_osm_base": "2026-12-26T22:39:51Z",
+    "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+  },
+  "elements": [
+
+{
+  "type": "node",
+  "id": 295055078,
+  "lat": 49.2898042,
+  "lon": 11.4479851,
+  "tags": {
+    "access": "private",
+    "leisure": "playground"
+  }
+},
+{
+  "type": "node",
+  "id": 603680225,
+  "lat": 49.2814851,
+  "lon": 11.4619410,
+  "tags": {
+    "access": "yes",
+    "bicycle": "no",
+    "description": "Wasserexperimente",
+    "dog": "no",
+    "image": "https://commons.wikimedia.org/wiki/File:Stadtpark_Neumarkt_Oberpfalz_047.jpg",
+    "leisure": "playground",
+    "name": "Wasserspielplatz",
+    "opening_hours": "Apr 1-Oct 31 08:00-19:00; Nov 1-Mar 31 08:00-17:00",
+    "operator": "Stadt Neumarkt i. d. OPf.",
+    "playground": "water",
+    "ref": "58, Weiherstraße / Stadtpark",
+    "smoking": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 716318265,
+  "lat": 49.2890167,
+  "lon": 11.4594209,
+  "tags": {
+    "leisure": "playground",
+    "name": "Monsterspielplatz"
+  }
+},
+{
+  "type": "node",
+  "id": 721021502,
+  "lat": 49.2930490,
+  "lon": 11.4656182,
+  "tags": {
+    "leisure": "playground"
+  }
+},
+{
+  "type": "node",
+  "id": 721021505,
+  "lat": 49.2934637,
+  "lon": 11.4648532,
+  "tags": {
+    "leisure": "playground"
+  }
+},
+{
+  "type": "node",
+  "id": 721021508,
+  "lat": 49.2923297,
+  "lon": 11.4636460,
+  "tags": {
+    "access": "yes",
+    "leisure": "playground"
+  }
+},
+{
+  "type": "way",
+  "id": 18796194,
+  "center": {
+    "lat": 49.2782417,
+    "lon": 11.4625236
+  },
+  "tags": {
+    "access": "yes",
+    "leisure": "playground"
+  }
+},
+{
+  "type": "way",
+  "id": 61738651,
+  "center": {
+    "lat": 49.2869803,
+    "lon": 11.4572037
+  },
+  "tags": {
+    "access": "yes",
+    "addr:city": "Neumarkt in der Oberpfalz",
+    "addr:country": "DE",
+    "addr:housenumber": "17a",
+    "addr:postcode": "92318",
+    "addr:street": "Eggenstraße",
+    "building": "yes",
+    "fax": "+49 9181 263 587",
+    "fee": "yes",
+    "leisure": "playground",
+    "name": "Wölpiland",
+    "opening_hours": "Mo-Fr 14:00-19:00; Sa, Su, PH, SH 10:00-19:00",
+    "phone": "+49 9181 265 1310",
+    "website": "https://www.woelpiland.de/"
+  }
+},
+{
+  "type": "way",
+  "id": 406365830,
+  "center": {
+    "lat": 49.2677700,
+    "lon": 11.4652081
+  },
+  "tags": {
+    "access": "yes",
+    "leisure": "playground",
+    "name": "ASV Spielplatz"
+  }
+},
+{
+  "type": "way",
+  "id": 851127473,
+  "center": {
+    "lat": 49.2901247,
+    "lon": 11.4512411
+  },
+  "tags": {
+    "access": "yes",
+    "leisure": "playground",
+    "name": "Emil-Silberhorn-Spielplatz",
+    "surface": "grass"
+  }
+},
+{
+  "type": "way",
+  "id": 857774484,
+  "center": {
+    "lat": 49.2784200,
+    "lon": 11.4430492
+  },
+  "tags": {
+    "leisure": "playground"
+  }
+},
+{
+  "type": "way",
+  "id": 860419939,
+  "center": {
+    "lat": 49.2772701,
+    "lon": 11.4478785
+  },
+  "tags": {
+    "leisure": "playground"
+  }
+},
+{
+  "type": "way",
+  "id": 990531543,
+  "center": {
+    "lat": 49.2748850,
+    "lon": 11.4744529
+  },
+  "tags": {
+    "access": "yes",
+    "leisure": "playground"
+  }
+},
+{
+  "type": "way",
+  "id": 1099693245,
+  "center": {
+    "lat": 49.2818968,
+    "lon": 11.4597230
+  },
+  "tags": {
+    "access": "yes",
+    "leisure": "playground"
+  }
+},
+{
+  "type": "way",
+  "id": 1103643558,
+  "center": {
+    "lat": 49.2777764,
+    "lon": 11.4622760
+  },
+  "tags": {
+    "access": "yes",
+    "leisure": "playground"
+  }
+},
+{
+  "type": "way",
+  "id": 1115526859,
+  "center": {
+    "lat": 49.2774642,
+    "lon": 11.4564704
+  },
+  "tags": {
+    "access": "yes",
+    "leisure": "playground",
+    "wheelchair": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 1141666537,
+  "center": {
+    "lat": 49.2847745,
+    "lon": 11.4574681
+  },
+  "tags": {
+    "access": "yes",
+    "leisure": "playground"
+  }
+},
+{
+  "type": "way",
+  "id": 1168794662,
+  "center": {
+    "lat": 49.2817993,
+    "lon": 11.4603329
+  },
+  "tags": {
+    "access": "yes",
+    "leisure": "playground",
+    "surface": "grass"
+  }
+},
+{
+  "type": "way",
+  "id": 1169075417,
+  "center": {
+    "lat": 49.2863161,
+    "lon": 11.4727216
+  },
+  "tags": {
+    "access": "yes",
+    "leisure": "playground"
+  }
+},
+{
+  "type": "way",
+  "id": 1206203715,
+  "center": {
+    "lat": 49.2834602,
+    "lon": 11.4568533
+  },
+  "tags": {
+    "access": "yes",
+    "indoor": "yes",
+    "leisure": "playground"
+  }
+},
+{
+  "type": "way",
+  "id": 1211354288,
+  "center": {
+    "lat": 49.2826795,
+    "lon": 11.4740405
+  },
+  "tags": {
+    "access": "yes",
+    "leisure": "playground",
+    "surface": "grass"
+  }
+},
+{
+  "type": "way",
+  "id": 1241463232,
+  "center": {
+    "lat": 49.2803239,
+    "lon": 11.4560856
+  },
+  "tags": {
+    "access": "private",
+    "leisure": "playground",
+    "surface": "sand"
+  }
+},
+{
+  "type": "way",
+  "id": 1270332463,
+  "center": {
+    "lat": 49.2910759,
+    "lon": 11.4652580
+  },
+  "tags": {
+    "access": "yes",
+    "leisure": "playground"
+  }
+},
+{
+  "type": "way",
+  "id": 1289749120,
+  "center": {
+    "lat": 49.2880098,
+    "lon": 11.4688263
+  },
+  "tags": {
+    "access": "yes",
+    "leisure": "playground",
+    "surface": "grass"
+  }
+}
+
+  ]
+}

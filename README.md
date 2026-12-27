@@ -16,6 +16,10 @@
 
 ---
 
+## Grafik-Patch 4.1–4.3 (Zwischenstand)
+
+Der Grafik-Patch bringt: prozeduralen Himmel mit Wolken und Sternen, Ziegeldach-Texturen, Pastellfassaden, Plattenpflaster, Zebrastreifen, Bäume mit mehrstufiger Krone, Gras und Blumen, parkende Autos mit neuer Karosserie, Laternen-Glühen, Fülllicht, MSAA und Farb-Grading. Seit Patch 4.2 haben die Häuser ein echtes Fassadenraster je Wand: gleichmäßige Fensterachsen über alle Geschosse, eine Tür im Erdgeschoss (echte OSM-Eingänge, wo gemappt), ruhige Giebel mit einzelnen Giebelfenstern statt Fensterreihen im Dach, richtige Ziegeldächer mit Traufe, First und Ortgang. Seit Patch 4.3 ist die Steuerung anpassbar: Gamepad anschließen, Tasten neu belegen oder entfernen, Lenkung wählen (Knöpfe, Handy neigen, Lenkrad) und Touch-Knöpfe verschieben oder ausblenden. Details und ehrliche Einordnung stehen in [docs/UPGRADE.md](docs/UPGRADE.md).
+
 ## Über das Spiel
 
 Oberpfalz Ride ist ein 3D-Open-World-Spiel für den Browser und für Android. Du fährst mit E-Rollern und Motorrädern durch Neumarkt in der Oberpfalz. Der Stadtplan kommt aus OpenStreetMap, die Häuser kommen aus dem amtlichen 3D-Gebäudemodell Bayern (LoD2). Start ist die Schützenstraße 8, Altstadt mit Rathaus und Münster St. Johannes, Bahnhofsviertel, Bahnhof, Maybach-Museum, Reitstadel, Hofkirche, Ludwig-Donau-Main-Kanal, Nebenstraßen, Kreuzungen und Innenhöfe.
@@ -38,7 +42,7 @@ Alles ist aus Code erzeugt: Modelle, Texturen, Himmel, Licht und Ton. Es gibt ke
 | **Aufträge** | Kurierfahrt, Zeitrennen mit 4 Checkpoints, Tempoblitz. 6 Auftragsorte an echten Punkten: Rathaus, Bahnhof, Ingolstädter Straße, Maybach-Museum, Reitstadel, St. Jobst. 42 Energiezellen, 6 Rampen mit Sprungbonus. Jede Rufstufe bringt 12 % mehr Guthaben für Aufträge, Zellen und Sprünge. |
 | **Garage** | 45 Fahrzeuge ansehen, kaufen und wählen. Guthaben und Rufstufe steigen mit Aufträgen, Zellen und Sprüngen. Ein Hinweis im HUD zeigt das nächste fehlende Fahrzeug und wie viel Guthaben noch fehlt. |
 | **Fahren** | Arcade-Physik mit 120 Schritten pro Sekunde: Drift mit <kbd>Leertaste</kbd>, Boost mit <kbd>Shift</kbd>, Schräglage, Sprünge, Kollision mit Häusern (echte LoD2-Grundrisse) und Verkehr. Die Bremse bringt den Wagen zuerst zum Stand; rückwärts geht es erst nach kurzem Halten. Gras und Gehwege bremsen stärker als Asphalt. |
-| **Touch** | Touch-Steuerung für Handy und APK: links zwei Pfeile zum Lenken, rechts Gas, Bremse, Boost und Drift, unten Auftrag, Garage, Kamera und Karte. Der Auftragsknopf im HUD startet einen Auftrag per Tipp. |
+| **Steuerung** | Tasten frei belegbar (ändern, entfernen, zurücksetzen), Gamepad per USB/Bluetooth (linker Stick lenkt, RT Gas, LT Bremse), Lenkung wählbar: Knöpfe, Handy neigen oder Bildschirm-Lenkrad. Touch-Knöpfe für Handy und APK lassen sich verschieben, ausblenden oder dazuholen (z. B. Bremse, Hupe, Pause). Alles wird automatisch gespeichert. |
 | **Ton** | Motor, Wind, Hupe, Crash und Musik aus der Web Audio API. |
 | **Speichern** | Guthaben, Garage und Zellen bleiben im localStorage erhalten. |
 | **Android** | Die APK baut GitHub Actions bei jedem Release mit Capacitor 7. |
@@ -114,6 +118,16 @@ tools/build-lod2.mjs    Baut die Häuser aus LoD2 Bayern und die Dachfarben aus 
 ```
 
 </details>
+
+
+---
+
+## Upgrade 4.0
+
+- **Physik:** Jolt Physics (WASM) für Haus-Collider, Autos und Trümmer; die Fahrphysik selbst bleibt das bestehende 120-Hz-Fahrwerk mit 230 km/h.
+- **Verkehr:** Recast-Navigation-NavMesh aus allen Straßen; Autos fahren Umfahrungen über NavMesh-Punkte.
+- **Optik:** prozedurale PBR-Maps (Asphalt mit Pflastersteinen, Putz, Ziegel, Gras), Wind in Bäumen, Haus-Foto-Atlas (WebP) für mittlere Entfernung, Kamera-Roll in Schräglage, Reifenspray und Funken, Crash-Ton mit Panning, Verkehr auf der Minimap, F1-Leistungsanzeige.
+- Details, Ordner-Plan, 27 Bereiche und Quellen: [docs/UPGRADE.md](docs/UPGRADE.md).
 
 ---
 

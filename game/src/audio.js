@@ -1,4 +1,4 @@
-// OBERPFALZ RIDE – Ton komplett aus WebAudio (kein externes Material).
+// NEON RIDE – Ton komplett aus WebAudio (kein externes Material).
 // Motor: Oszillatoren mit Filter, Wind: Rauschen, SFX: kurze Synth-Töne, Musik: Synthwave-Loop.
 
 export class GameAudio {
@@ -160,7 +160,7 @@ export class GameAudio {
     this.windGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.08);
   }
 
-  tone(freq, dur, type = 'sine', vol = 0.2, when = 0, slideTo = null, bus = null) {
+  tone(freq, dur, type = 'sine', vol = 0.2, when = 0, slideTo = null, bus = null, pan = 0) {
     if (!this.ctx) return;
     const ctx = this.ctx;
     const t0 = ctx.currentTime + when;
@@ -172,12 +172,15 @@ export class GameAudio {
     g.gain.setValueAtTime(0.0001, t0);
     g.gain.exponentialRampToValueAtTime(vol, t0 + 0.012);
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    osc.connect(g).connect(bus || this.sfxBus);
+    osc.connect(g);
+    let out = g;
+    if (pan && ctx.createStereoPanner) { const pn = ctx.createStereoPanner(); pn.pan.value = pan; g.connect(pn); out = pn; }
+    out.connect(bus || this.sfxBus);
     osc.start(t0);
     osc.stop(t0 + dur + 0.03);
   }
 
-  noise(dur, freq, q, vol, when = 0, type = 'bandpass') {
+  noise(dur, freq, q, vol, when = 0, type = 'bandpass', pan = 0) {
     if (!this.ctx) return;
     const ctx = this.ctx;
     const t0 = ctx.currentTime + when;
@@ -190,7 +193,11 @@ export class GameAudio {
     const g = ctx.createGain();
     g.gain.setValueAtTime(vol, t0);
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    src.connect(f).connect(g).connect(this.sfxBus);
+    let out = g;
+    if (pan && ctx.createStereoPanner) { const pn = ctx.createStereoPanner(); pn.pan.value = pan; g.connect(pn); out = pn; }
+    else if (pan && typeof ctx.createPanner === 'function') { /* kein StereoPanner: mono */ }
+    src.connect(f).connect(g);
+    out.connect(this.sfxBus);
     src.start(t0, Math.random());
     src.stop(t0 + dur + 0.03);
   }
@@ -204,6 +211,18 @@ export class GameAudio {
   land() { this.noise(0.16, 160, 0.6, 0.28, 0, 'lowpass'); this.tone(70, 0.18, 'sine', 0.24, 0, 38); }
   boost() { this.noise(0.35, 1500, 1.4, 0.22); this.tone(220, 0.35, 'sawtooth', 0.1, 0, 660); }
   horn() { this.tone(420, 0.32, 'square', 0.12); this.tone(530, 0.32, 'square', 0.1); }
+  // 3D-Audio (Block B #19): Positions-Sound für Trümmer/Unfall – Lautstärke und Stereo-Pan aus der Entfernung
+  // listener: { x, z, yaw } (Spieler), src: { x, z } – gibt { vol, pan } zurück; abgemischt über echte Busse
+  crashAt(sx, sz, listener, power = 1) {
+    const dx = sx - listener.x, dz = sz - listener.z;
+    const d = Math.hypot(dx, dz);
+    const vol = Math.max(0, 1 - d / 60) * power;
+    if (vol < 0.03 || !this.ctx) return;
+    const rx = Math.cos(listener.yaw), rz = -Math.sin(listener.yaw);
+    const pan = Math.max(-1, Math.min(1, (dx * rx + dz * rz) / Math.max(1, d)));
+    this.noise(0.16, 300, 0.8, 0.22 * vol, 0, 'bandpass', pan);
+    this.tone(120, 0.12, 'triangle', 0.12 * vol, 0, 60, null, pan);
+  }
   levelUp() { [392, 523, 659, 784, 1047].forEach((f, i) => this.tone(f, 0.3, 'sawtooth', 0.12, i * 0.09)); }
 
   // ── Musik: einfacher Synthwave-Loop, 112 BPM, A-Moll ──
@@ -223,6 +242,7 @@ export class GameAudio {
         const when = Math.max(0, t - this.ctx.currentTime);
         // Bass
         this.tone(mtof(bass[s]), spb * 0.9, 'sawtooth', 0.5, when, null, this.musicBus);
+        const f = this.ctx.createBiquadFilter();
         // Arp (jede zweite Achtel)
         if (s % 2 === 0) this.tone(mtof(arp[s]), spb * 0.8, 'square', 0.12, when, null, this.musicBus);
         // Pad-Akkord auf 0 und 8
@@ -237,6 +257,7 @@ export class GameAudio {
         this.nextNoteTime += spb;
         this.step++;
       }
+      void f;
     };
     this.musicTimer = setInterval(schedule, 90);
   }

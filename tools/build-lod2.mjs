@@ -9,7 +9,10 @@ import zlib from 'node:zlib';
 
 const LAT0 = 49.2755789, LON0 = 11.4582471;
 const MX = 111320 * Math.cos((LAT0 * Math.PI) / 180), MZ = 110540;
-const BOX = 920;                 // so weit reicht die Stadt (Spielgebiet 618 m + Sicht 280 m)
+// Spielregion (Korridor Bahnhof – Altstadt – NeuerMarkt): Rechteck in lokalen Metern.
+// Muss innerhalb der LoD2-Kachel 678_5460 liegen (E 677991..680009, N 5459988..5462041).
+const REGION = { xMin: -600, xMax: 640, zMin: -1010, zMax: 640 };
+const inRegion = (x, z, m = 0) => x >= REGION.xMin - m && x <= REGION.xMax + m && z >= REGION.zMin - m && z <= REGION.zMax + m;
 const TILE = 'https://download1.bayernwolke.de/a/lod2/citygml/678_5460.gml';
 const DOP_WMS = 'https://geoservices.bayern.de/od/wms/dop/v1/dop20';
 const UA = 'oberpfalz-ride-builder/3.0 (Open-Source-Spiel Neumarkt)';
@@ -101,19 +104,21 @@ let dop = null;
   let png;
   if (d) png = fs.readFileSync(d);
   else {
-    const half = 920, W = 3680;
-    const url = `${DOP_WMS}?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=by_dop20c&STYLES=&CRS=EPSG:25832&BBOX=${(E0 - half).toFixed(2)},${(N0 - half).toFixed(2)},${(E0 + half).toFixed(2)},${(N0 + half).toFixed(2)}&WIDTH=${W}&HEIGHT=${W}&FORMAT=image/png`;
-    png = await load(url, '/tmp/oberpfalz-dop.png');
+    const W = Math.round((REGION.xMax - REGION.xMin) * 2), H = Math.round((REGION.zMax - REGION.zMin) * 2);
+    const E1 = (E0 + REGION.xMin).toFixed(2), E2 = (E0 + REGION.xMax).toFixed(2);
+    const N1 = (N0 - REGION.zMax).toFixed(2), N2 = (N0 - REGION.zMin).toFixed(2);
+    const url = `${DOP_WMS}?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=by_dop20c&STYLES=&CRS=EPSG:25832&BBOX=${E1},${N1},${E2},${N2}&WIDTH=${W}&HEIGHT=${H}&FORMAT=image/png`;
+    png = await load(url, '/tmp/oberpfalz-dop-v2.png');
   }
   dop = decodePng(png);
-  dop.e0 = E0 - 920; dop.n0 = N0 - 920; dop.size = 1840;
+  dop.e0 = E0 + REGION.xMin; dop.n0 = N0 - REGION.zMax;
+  dop.sizeW = REGION.xMax - REGION.xMin; dop.sizeH = REGION.zMax - REGION.zMin;
   console.log('Luftbild', dop.w, 'x', dop.h, 'Kanal', dop.bpp);
-  if (dop.w !== 3680) { dop.e0 = E0 - 920; dop.n0 = N0 - 920; }
 }
 function dopPixel(x, z) {
   // lokale Meter → Bildpunkt. x nach Osten, z nach Süden.
   const E = E0 + x, Nn = N0 - z;
-  const px = Math.floor(((E - dop.e0) / dop.size) * dop.w), py = Math.floor(((dop.n0 + dop.size - Nn) / dop.size) * dop.h);
+  const px = Math.floor(((E - dop.e0) / dop.sizeW) * dop.w), py = Math.floor(((dop.n0 + dop.sizeH - Nn) / dop.sizeH) * dop.h);
   if (px < 0 || py < 0 || px >= dop.w || py >= dop.h) return null;
   const i = (py * dop.w + px) * dop.bpp;
   return [dop.data[i], dop.data[i + 1], dop.data[i + 2]];
@@ -276,7 +281,7 @@ for (let bi = 1; bi < blocks.length; bi++) {
   grounds.sort((a, b) => horArea(b) - horArea(a));
   const g0 = grounds[0];
   const [cx, cz] = centroidOf(g0);
-  if (Math.abs(cx) > BOX || Math.abs(cz) > BOX) continue;
+  if (!inRegion(cx, cz, 12)) continue;
   // Basis = mittlere Geländehöhe des Grundrisses
   const base = g0.reduce((s, p) => s + p[1], 0) / g0.length;
   // Senkrechte Flächen nach unten auf 0 klemmen, Dachflächen ebenso (keine negativen Höhen)
@@ -425,33 +430,111 @@ if (debug) {
   console.log('Funktionen', Object.entries(fns).sort((a, b) => b[1] - a[1]).slice(0, 12));
 }
 
-// ── Sortieren nach Kacheln (80 m) und kodieren ───────────────────────
+// ── Bestehende Häuser (Foto-Atlas) erhalten ihren Index ──────────────
+// impostor-data.js (IMP) ist nach der Reihenfolge der LoD2-Zeilen gebaut. Damit die Fotos weiter
+// zum richtigen Haus gehören, werden die bisherigen Zeilen unverändert als Präfix übernommen;
+// nur neue Häuser (z. B. nördlich der alten Grenze) kommen hinten dran (ohne Foto, dafür 3D-Modell).
+function readOldRows() {
+  if (args.includes('--no-keep-old')) return [];
+  const names = ['A', 'B', 'C', 'D', 'E', 'F'];
+  const rows = [];
+  for (const n of names) {
+    const f = `game/src/city-blds-${n.toLowerCase()}.js`;
+    if (!fs.existsSync(f)) continue;
+    const txt = fs.readFileSync(f, 'utf8');
+    const m = txt.match(/`\r?\n([\s\S]*?)\r?\n`\.trim\(\)/);
+    if (!m) continue;
+    for (const line of m[1].split(/\r?\n/)) if (line.trim()) rows.push(line.trim());
+  }
+  return rows;
+}
+// Dekodiert die alten Zeilen (gleiche Delta-Kette wie world-util.js decodeCity) und liefert
+// Schwerpunkte der Grundrisse + Endstand des gemeinsamen Cursors (lx, ly, lz).
+function oldFootCentroids(oldRows) {
+  const A36 = '0123456789abcdefghijklmnopqrstuvwxyz', A64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+  const unzz = (z) => (z & 1 ? -(z + 1) / 2 : z / 2);
+  const rd = (s, st) => { const ch = s.charCodeAt(st.i); if (ch === 64) { const v = (A64.indexOf(s[st.i + 1]) << 6) | A64.indexOf(s[st.i + 2]); st.i += 3; return v; } if (ch === 35) { const v = (A64.indexOf(s[st.i + 1]) << 12) | (A64.indexOf(s[st.i + 2]) << 6) | A64.indexOf(s[st.i + 3]); st.i += 4; return v; } return A36.indexOf(s[st.i++]); };
+  let lx = 0, ly = 0, lz = 0;
+  const dec3 = (s) => { const st = { i: 0 }; lx += unzz(rd(s, st)); ly += unzz(rd(s, st)); lz += unzz(rd(s, st)); while (st.i < s.length) { lx += unzz(rd(s, st)); ly += unzz(rd(s, st)); lz += unzz(rd(s, st)); } };
+  const decFoot = (s) => { const st = { i: 0 }; lx += unzz(rd(s, st)); lz += unzz(rd(s, st)); const out = [[lx / 10, lz / 10]]; while (st.i < s.length) { lx += unzz(rd(s, st)); lz += unzz(rd(s, st)); out.push([lx / 10, lz / 10]); } return out; };
+  const cents = oldRows.map((row) => {
+    const r = row.split('~');
+    if (!r[4]) return null;
+    r[2].split(';').forEach(dec3); r[3].split(';').forEach(dec3);
+    const foot = decFoot(r[4]);
+    // Mittelpunkt der Grundriss-Bounding-Box: unabhängig von der Punktdichte der Vereinfachung
+    let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+    for (const q of foot) { if (q[0] < x0) x0 = q[0]; if (q[0] > x1) x1 = q[0]; if (q[1] < z0) z0 = q[1]; if (q[1] > z1) z1 = q[1]; }
+    return [(x0 + x1) / 2, (z0 + z1) / 2];
+  });
+  return { cents, end: { lx, ly, lz } };
+}
+const oldRows = readOldRows();
+
+// ── Sortieren nach Kacheln (80 m) ────────────────────────────────────
 rows.sort((a, b) => (Math.floor(a.cz / 80) - Math.floor(b.cz / 80)) || (Math.floor(a.cx / 80) - Math.floor(b.cx / 80)));
-let outRows = [];
+
+// Neue Häuser, die schon als altes Foto-Haus existieren, nicht doppelt anhängen
+let keepIdx = rows.map((_, i) => i);
+let oldEnd = { lx: 0, ly: 0, lz: 0 };
+if (oldRows.length) {
+  const oc = oldFootCentroids(oldRows);
+  oldEnd = oc.end;
+  const cell = new Map();
+  const key = (x, z) => Math.round(x / 8) + '_' + Math.round(z / 8);
+  const rowCenter = (r) => { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const q of r.foot) { if (q[0] < x0) x0 = q[0]; if (q[0] > x1) x1 = q[0]; if (q[1] < z0) z0 = q[1]; if (q[1] > z1) z1 = q[1]; } return [(x0 + x1) / 2, (z0 + z1) / 2]; };
+  const rc = rows.map(rowCenter);
+  for (let i = 0; i < rows.length; i++) { const k = key(rc[i][0], rc[i][1]); let a = cell.get(k); if (!a) { a = []; cell.set(k, a); } a.push(i); }
+  const drop = new Set();
+  let matched = 0;
+  for (const [ox, oz] of oc.cents) {
+    if (!ox && !oz) continue;
+    let best = -1, bd = 9; // max. 3 m Abstand (Bounding-Box-Mitte ist bei gleicher Geometrie exakt gleich)
+    const cx0 = Math.round(ox / 8), cz0 = Math.round(oz / 8);
+    for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) {
+      const a = cell.get((cx0 + dx) + '_' + (cz0 + dz)); if (!a) continue;
+      for (const i of a) { if (drop.has(i)) continue; const d = (rc[i][0] - ox) ** 2 + (rc[i][1] - oz) ** 2; if (d < bd) { bd = d; best = i; } }
+    }
+    if (best >= 0) { drop.add(best); matched++; }
+  }
+  keepIdx = keepIdx.filter((i) => !drop.has(i));
+  console.log('Alte Foto-Häuser:', oldRows.length, '| davon in neuer Region wiedererkannt:', matched, '| neue Häuser zusätzlich:', keepIdx.length);
+}
+
+// ── Kodieren: Cursor startet dort, wo die alten Zeilen beim Dekodieren enden ──
+// (die Delta-Kette läuft über alle Häuser gemeinsam weiter – wie in world-util.js decodeCity)
+curX = oldEnd.lx; curY = oldEnd.ly; curZ = oldEnd.lz;
+const newEnc = [];
 let verts = 0, polys = 0;
-for (const r of rows) {
+for (const i of keepIdx) {
+  const r = rows[i];
   const wparts = r.walls.map((ring) => encPoly3(ring));
   const rparts = r.roofs.map((ring) => encPoly3(ring));
   const fenc = encPoly2(r.foot);
   verts += r.walls.reduce((s, x) => s + x.length, 0) + r.roofs.reduce((s, x) => s + x.length, 0);
   polys += r.walls.length + r.roofs.length;
-  outRows.push(`${r.st}${r.fcol}${r.rcol}~${r.addr}~${wparts.join(';')}~${rparts.join(';')}~${fenc}`);
+  newEnc.push(`${r.st}${r.fcol}${r.rcol}~${r.addr}~${wparts.join(';')}~${rparts.join(';')}~${fenc}`);
 }
+const finalRows = oldRows.concat(newEnc);
+
 const head = '// Oberpfalz Ride – echte Häuser von Neumarkt i.d.OPf. (LoD2 Bayern, © Bayerische Vermessungsverwaltung, CC BY 4.0).\n' +
   '// Dachfarben aus DOP20 (© Bayerische Vermessungsverwaltung, CC BY 4.0). Erzeugt mit tools/build-lod2.mjs.\n' +
   '// Nullpunkt (0,0) = Schützenstraße 8. x nach Osten, z nach Süden, Einheit Dezimeter (Grundriss, Höhen).\n' +
-  '// Zeile: Stil+Fassadenfarbe+Dachfarbe ~ Adresse ~ Wände ~ Dächer ~ Grundriss (Delta-Ketten, siehe world-util.js).\n';
+  '// Zeile: Stil+Fassadenfarbe+Dachfarbe ~ Adresse ~ Wände ~ Dächer ~ Grundriss (Delta-Ketten, siehe world-util.js).\n' +
+  '// Die ersten Zeilen sind die alten Foto-Häuser (Index = IMP in impostor-data.js), danach neue Häuser der erweiterten Region.\n';
 const PARTS = 6;
-const per = Math.ceil(outRows.length / PARTS);
+const per = Math.ceil(finalRows.length / PARTS);
 const names = ['A', 'B', 'C', 'D', 'E', 'F'];
 fs.mkdirSync('game/src', { recursive: true });
 let total = 0;
 for (let i = 0; i < PARTS; i++) {
-  const chunk = outRows.slice(i * per, (i + 1) * per);
+  const chunk = finalRows.slice(i * per, (i + 1) * per);
   const txt = head + `export const RAW_LOD_${names[i]} = \`\n` + chunk.join('\n') + `\n\`.trim().split(String.fromCharCode(10));\n`;
   fs.writeFileSync(`game/src/city-blds-${names[i].toLowerCase()}.js`, txt);
   total += txt.length;
   console.log(`city-blds-${names[i].toLowerCase()}.js`, (txt.length / 1024).toFixed(1), 'KB', chunk.length, 'Häuser');
 }
-console.log('Häuser', outRows.length, 'Flächen', polys, 'Ecken', verts, 'Dateien gesamt', (total / 1024).toFixed(0), 'KB');
+fs.writeFileSync('game/src/city-meta.js', '// Oberpfalz Ride – Kennzahlen der echten Häuser (LoD2 Bayern / DOP20, © Bayerische Vermessungsverwaltung, CC BY 4.0).\n' +
+  `export const LOD_META = { count: ${finalRows.length}, tiles: ${PARTS}, built: '${new Date().toISOString().slice(0, 10)}' };\n`);
+console.log('Häuser gesamt', finalRows.length, '(neu erzeugt', rows.length, ', zusätzlich', newEnc.length, ') Flächen', polys, 'Ecken', verts, 'Dateien gesamt', (total / 1024).toFixed(0), 'KB');
 console.log('DOP-Dachfarbe', rows.filter((r) => r.hasDop).length, 'von', rows.length);

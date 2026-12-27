@@ -1,4 +1,4 @@
-// Oberpfalz Ride – baut game/src/city-*.js aus OpenStreetMap-Daten für Neumarkt i.d.OPf.
+// Oberpfalz Ride – baut game/src/city-data.js aus OpenStreetMap-Daten für Neumarkt i.d.OPf.
 // Daten: © OpenStreetMap-Mitwirkende, ODbL 1.0.
 // Aufruf: node tools/build-neumarkt.mjs /tmp/osm.json /tmp/osm2.json
 // Die OSM-Rohdaten holt man mit Overpass (bbox 49.2698,11.4488,49.2814,11.4677):
@@ -16,7 +16,10 @@ const MX = 111320 * Math.cos((LAT0 * Math.PI) / 180), MZ = 110540;
 const r1 = (v) => Math.round(v);
 const r5 = (v) => Math.round(v);
 const prj = (lat, lon) => [r1((lon - LON0) * MX), r1(-(lat - LAT0) * MZ)];
-const BOX = 650;
+// Spielregion (Korridor Bahnhof – Altstadt – NeuerMarkt, breit): Rechteck in lokalen Metern.
+// x nach Osten, z nach Süden. Passt in die LoD2-Kachel 678_5460 (E 677991..680009, N 5459988..5462041).
+const REGION = { xMin: -600, xMax: 640, zMin: -1010, zMax: 640 };
+const inRegion = (x, z, m = 0) => x >= REGION.xMin - m && x <= REGION.xMax + m && z >= REGION.zMin - m && z <= REGION.zMax + m;
 
 // ── Geometrie-Helfer ──
 function simplify(pts, tol) {
@@ -42,7 +45,7 @@ function simplify(pts, tol) {
 function clipSeg(ax, az, bx, bz) {
   let t0 = 0, t1 = 1;
   const dx = bx - ax, dz = bz - az;
-  const p = [-dx, dx, -dz, dz], q = [ax + BOX, BOX - ax, az + BOX, BOX - az];
+  const p = [-dx, dx, -dz, dz], q = [ax - REGION.xMin, REGION.xMax - ax, az - REGION.zMin, REGION.zMax - az];
   for (let i = 0; i < 4; i++) {
     if (p[i] === 0) { if (q[i] < 0) return null; continue; }
     const r = q[i] / p[i];
@@ -108,7 +111,7 @@ for (const e of elements) {
   pts = simplify(pts.concat([pts[0]]), 1.1).slice(0, -1);
   if (pts.length < 3 || area(pts) < 24) continue;
   const [cx, cz] = centroid(pts);
-  if (Math.abs(cx) > 625 || Math.abs(cz) > 625) continue;
+  if (!inRegion(cx, cz, 8)) continue;
   const b = t.building, am = t.amenity || '';
   let k = 'house';
   if (b === 'church' || b === 'chapel' || am === 'place_of_worship') k = 'church';
@@ -155,7 +158,9 @@ for (const e of elements) {
   pts = simplify(pts.concat([pts[0]]), 3).slice(0, -1);
   if (pts.length < 3 || area(pts) < 140) continue;
   const [cx, cz] = centroid(pts);
-  if (Math.abs(cx) > 650 || Math.abs(cz) > 650) continue;
+  if (!inRegion(cx, cz, 20)) continue;
+  // Große leere Felder/Waldstücke am Kartenrand weglassen (nur Stadtgrün zeigen)
+  if ((k === 'field' || k === 'forest') && area(pts) > 14000 && !inRegion(cx, cz, -60)) continue;
   const aKey = k + '|' + Math.round(cx / 5) + '|' + Math.round(cz / 5) + '|' + pts.length;
   if (seenArea.has(aKey)) continue;
   seenArea.add(aKey);
@@ -169,7 +174,7 @@ const addrs = [];
 for (const e of elements) {
   if (e.type !== 'node' || e.lat == null || !e.tags || !e.tags['addr:housenumber'] || !e.tags['addr:street']) continue;
   const [x, z] = prj(e.lat, e.lon);
-  if (Math.abs(x) > 630 || Math.abs(z) > 630) continue;
+  if (!inRegion(x, z, 12)) continue;
   addrs.push([x, z, e.tags['addr:street'], e.tags['addr:housenumber']]);
 }
 
@@ -186,7 +191,7 @@ for (const e of elements) {
   pushPoi(e.tags, x, z);
 }
 function pushPoi(t, x, z) {
-  if (Math.abs(x) > 630 || Math.abs(z) > 630) return;
+  if (!inRegion(x, z, 12)) return;
   let k = '';
   if (t.railway === 'station' || t.railway === 'halt') k = 'bahnhof';
   else if (t.amenity === 'bus_station') k = 'bus';
@@ -237,10 +242,13 @@ const addrByStreet = {};
 for (const [x, z, street, num] of addrs) { (addrByStreet[street] ||= []).push(x + ',' + z + ',' + num); }
 const roadsOut = roads.filter((r) => r.n || r.c !== 4 || lineLen(r.p) >= 24);
 const bldsOut = blds.filter((b) => b.k !== 'garage' || area(b.p) >= 55);
+// WICHTIG: Reihenfolge der Delta-Kette = roads, areas, rails, waters.
+// Die echten Häuser (LoD2) werden NICHT hier kodiert – sie haben einen eigenen Cursor (tools/build-lod2.mjs).
+// Früher lagen die OSM-Gebäude zwischen Straßen und Flächen; dadurch waren alle Flächen gegenüber den Straßen
+// verschoben. Diese Reihenfolge ist jetzt korrekt.
 const raw = {
   lat0: LAT0, lon0: LON0,
   roads: roadsOut.map((r) => clean(r.n) + '~' + r.w + '~' + r.c + '~' + encPoly(r.p)),
-  blds: bldsOut.map((b) => encPoly(b.p) + '~' + b.h + '~' + (BK[b.k] || 'h') + '~' + clean(b.n)),
   areas: areas.map((a) => (AK[a.k] || 'p') + '~' + clean(a.n) + '~' + encPoly(a.p)),
   addrs: Object.fromEntries(Object.entries(addrByStreet).map(([st, list]) => [clean(st), list.join(';')])),
   pois: poisU.map((p) => p.x + '~' + p.z + '~' + (PK[p.k] || 's') + '~' + clean(p.n)),
@@ -255,26 +263,15 @@ const head = '// Oberpfalz Ride – Stadtplan Neumarkt i.d.OPf. rund um die Sch�
 // Eine Zeile pro Eintrag in Template-Strings: gut lesbar, leicht zu pruefen.
 const tpl = (name, arr) => "export const " + name + " = `" + NL + arr.join(NL) + NL + "`.trim().split(String.fromCharCode(10));" + NL;
 const addrsDistinct = (obj) => '{\n' + Object.entries(obj).map(([k, v]) => JSON.stringify(k) + ': ' + JSON.stringify(v)).join(',\n') + '\n}';
-const half = Math.ceil(raw.blds.length / 2);
 const jsRoads = head + tpl('RAW_ROADS', raw.roads);
 const jsAreas = head + tpl('RAW_AREAS', raw.areas);
 const jsPois = head + tpl('RAW_POIS', raw.pois) + tpl('RAW_RAILS', raw.rails) + tpl('RAW_WATERS', raw.waters);
 const jsAddrs = head + 'export const RAW_ADDRS = ' + addrsDistinct(raw.addrs) + ';\n';
-const jsBldA = head + tpl('RAW_BLDS_A', raw.blds.slice(0, half));
-const jsBldB = head + tpl('RAW_BLDS_B', raw.blds.slice(half));
-const jsData = head +
-  "import { RAW_ROADS } from './city-roads.js';\n" +
-  "import { RAW_AREAS } from './city-areas.js';\n" +
-  "import { RAW_POIS, RAW_RAILS, RAW_WATERS } from './city-pois.js';\n" +
-  "import { RAW_ADDRS } from './city-addrs.js';\n" +
-  "import { RAW_BLDS_A } from './city-blds-a.js';\n" +
-  "import { RAW_BLDS_B } from './city-blds-b.js';\n" +
-  '// Reihenfolge der Grundrisse (Delta-Kette): roads, blds (A, B), areas, rails, waters.\n' +
-  'export const RAW = {\n' +
-  `  lat0: ${LAT0}, lon0: ${LON0},\n` +
-  '  roads: RAW_ROADS,\n  blds: RAW_BLDS_A.concat(RAW_BLDS_B),\n  areas: RAW_AREAS,\n  addrs: RAW_ADDRS,\n  pois: RAW_POIS,\n  rails: RAW_RAILS,\n  waters: RAW_WATERS,\n};\n';
+// city-blds-*.js (LoD2) und city-data.js werden NICHT von diesem Skript geschrieben:
+// die LoD2-Häuser kommen aus tools/build-lod2.mjs, city-data.js bleibt unverändert.
 fs.mkdirSync('game/src', { recursive: true });
-const outFiles = { 'city-roads.js': jsRoads, 'city-areas.js': jsAreas, 'city-pois.js': jsPois, 'city-addrs.js': jsAddrs, 'city-blds-a.js': jsBldA, 'city-blds-b.js': jsBldB, 'city-data.js': jsData };
+const outFiles = { 'city-roads.js': jsRoads, 'city-areas.js': jsAreas, 'city-pois.js': jsPois, 'city-addrs.js': jsAddrs };
 for (const [f, txt] of Object.entries(outFiles)) { fs.writeFileSync('game/src/' + f, txt); console.log(f, (txt.length / 1024).toFixed(1) + ' KB'); }
 const names = [...new Set(roads.map((r) => r.n).filter(Boolean))];
-console.log('Straßen', roadsOut.length, 'von', roads.length, 'Gebäude', bldsOut.length, 'von', blds.length, 'Flächen', areas.length, 'Adressen', addrs.length, 'POIs', poisU.length, 'Bahn', rails.length, 'Wasser', waters.length);
+console.log('Region', JSON.stringify(REGION));
+console.log('Straßen', roadsOut.length, 'von', roads.length, '(OSM-Gebäude', bldsOut.length, 'nur als Reserve, nicht geschrieben)', 'Flächen', areas.length, 'Adressen', addrs.length, 'POIs', poisU.length, 'Bahn', rails.length, 'Wasser', waters.length);

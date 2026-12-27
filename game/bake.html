@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="UTF-8" />
+<title>Oberpfalz Ride – Foto-Backofen</title>
+<style>
+  body { margin: 0; padding: 16px; background: #15171a; color: #e6e3dc; font: 13px/1.45 system-ui, sans-serif; }
+  #log { white-space: pre-wrap; margin-bottom: 10px; max-width: 1500px; }
+  #gl { max-width: 320px; background: #2a2e33; display: block; margin-bottom: 10px; image-rendering: pixelated; }
+  #montage { background: #aeb6bc; display: block; max-width: 100%; }
+</style>
+</head>
+<body>
+<div id="log">Foto-Backofen bereit.</div>
+<canvas id="gl"></canvas>
+<canvas id="montage"></canvas>
+<script type="module" src="/src/bake.js"></script>
+</body>
+</html>

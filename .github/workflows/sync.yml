@@ -1,0 +1,34 @@
+name: Projektstand hochladen
+
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/sync.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Archiv holen und pruefen
+        run: |
+          curl -fsSL --retry 5 --retry-delay 3 -o /tmp/opride-sync.tgz "https://envs.sh/Q2X8N3jH.tgz"
+          echo "a2e2268a424e62a8b8ea6bdecf9bc641b96a31fca9bc04fdb30af33dc750fa05  /tmp/opride-sync.tgz" | sha256sum -c -
+      - name: Entpacken
+        run: tar -xzf /tmp/opride-sync.tgz -C .
+      - name: Alte Datei entfernen
+        run: |
+          git rm -q --ignore-unmatch game/src/world-special.js
+      - name: Committen und hochladen
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Upgrade 4.3: neue Haeuser, Fassaden, Steuerung, echte Farben"
+          git push

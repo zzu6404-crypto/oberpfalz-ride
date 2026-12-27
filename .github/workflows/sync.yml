@@ -39,28 +39,28 @@ jobs:
       - name: Verify blob SHAs
         run: |
           set -euo pipefail
-          cat > /tmp/expected.txt <<'EOF'
-465166ef38eb8f013ed5dea092ee2f36681df723 README.md
-40c27b0b581af93ee80bcde392ebc1af10f4eef7 STATUS.md
-a72c358592be6344c42587b7e9dca95ed36bec17 docs/UPGRADE.md
-65c9fcaa479d6eef15f2b0f2155b15ba8be648bf docs/04-spielplatz-ringstrasse.jpg
-286e35d011b351251ca2385dc3b7868628779b25 docs/05-spielplatz-residenzplatz.jpg
-706a4071cb74b065179d49ef70dc6d0252a5abed docs/06-spielplatz-ludwigshain.jpg
-0d537d440c4649df8b5f6b1a34962ca1ad152252 docs/07-ringstrasse-nacht.jpg
-daf0e1e740bbab85bb79c72cf433bcbb8809314c game/package.json
-01d3e0c4456fb1ee98c39a9b06b6428de76b2482 game/package-lock.json
-33a7f8da9f48a480dae8b06d2c35107560ef67b2 game/src/building-model.js
-ae24fbce2726ab52aa258c6aa513cffdceb4c95a game/src/main.js
-9aa59c93ec572fec8481073c5e476b3e518a0b98 game/src/models.js
-9eac87762ca73ac4989fef87f9cb034a4cde45a1 game/src/playground-layout.js
-8d66a1ad2e6d8567ea5457b9d66789c52bfe1176 game/src/playgrounds-data.js
-510c529d2090c1a844218330609c3878dc14401b game/src/playgrounds.js
-2a99723be5c911a5b709144be286d4f34143682c game/src/street-rules.js
-ec465c7bc0fa7e81b7f3457a29592269b79284f6 game/src/world-traffic.js
-54f0ef49be6ac00e38623c208150474e52bdb990 game/src/world.js
-0796803641cb81a287c164ba463b2be7c1a21377 tools/build-playgrounds.mjs
-5307cb14b32fbf544dc66c45c7d0cfc70b6b6c72 tools/check-city.mjs
-EOF
+          printf '%s\n' \
+            "465166ef38eb8f013ed5dea092ee2f36681df723 README.md" \
+            "40c27b0b581af93ee80bcde392ebc1af10f4eef7 STATUS.md" \
+            "a72c358592be6344c42587b7e9dca95ed36bec17 docs/UPGRADE.md" \
+            "65c9fcaa479d6eef15f2b0f2155b15ba8be648bf docs/04-spielplatz-ringstrasse.jpg" \
+            "286e35d011b351251ca2385dc3b7868628779b25 docs/05-spielplatz-residenzplatz.jpg" \
+            "706a4071cb74b065179d49ef70dc6d0252a5abed docs/06-spielplatz-ludwigshain.jpg" \
+            "0d537d440c4649df8b5f6b1a34962ca1ad152252 docs/07-ringstrasse-nacht.jpg" \
+            "daf0e1e740bbab85bb79c72cf433bcbb8809314c game/package.json" \
+            "01d3e0c4456fb1ee98c39a9b06b6428de76b2482 game/package-lock.json" \
+            "33a7f8da9f48a480dae8b06d2c35107560ef67b2 game/src/building-model.js" \
+            "ae24fbce2726ab52aa258c6aa513cffdceb4c95a game/src/main.js" \
+            "9aa59c93ec572fec8481073c5e476b3e518a0b98 game/src/models.js" \
+            "9eac87762ca73ac4989fef87f9cb034a4cde45a1 game/src/playground-layout.js" \
+            "8d66a1ad2e6d8567ea5457b9d66789c52bfe1176 game/src/playgrounds-data.js" \
+            "510c529d2090c1a844218330609c3878dc14401b game/src/playgrounds.js" \
+            "2a99723be5c911a5b709144be286d4f34143682c game/src/street-rules.js" \
+            "ec465c7bc0fa7e81b7f3457a29592269b79284f6 game/src/world-traffic.js" \
+            "54f0ef49be6ac00e38623c208150474e52bdb990 game/src/world.js" \
+            "0796803641cb81a287c164ba463b2be7c1a21377 tools/build-playgrounds.mjs" \
+            "5307cb14b32fbf544dc66c45c7d0cfc70b6b6c72 tools/check-city.mjs" \
+            > /tmp/expected.txt
           fail=0
           while read -r sha path; do
             actual=$(git rev-parse "HEAD:$path" 2>/dev/null || echo missing)

@@ -1,4 +1,6 @@
-# Oberpfalz Ride – Status (Version 5.5.0, 28.12.2026)
+# Oberpfalz Ride – Status (Version 5.6.0, 28.12.2026)
+
+**Schwerpunkt 5.6.0:** Neumarkt steht als echte Blender-Szene da (4.825 LoD2-Häuser, Luftbild DOP20, 2.820 Bäume); sechs Render-Bilder in `blender/renders/`, Render 01 ist jetzt das Titelbild des Spiels.
 
 **Schwerpunkt 5.5.0:** Neumarkt ist jetzt eine Insel: rundherum Meer bis zum Horizont, keine Zufalls-Berge mehr, Sandstrand und helles Flachwasser vor der Küste, unsichtbare Wand im Wasser. Klick auf die Stadtkarte teleportiert dorthin.
 
@@ -7,6 +9,16 @@
 **Schwerpunkt 5.3.1:** Fehler bei den echten Foto-Häusern behoben und Haus-LOD erweitert.
 
 **Schwerpunkt 5.3.0:** echte Straßenmöbel, Brunnen, Kunst und Denkmäler aus OpenStreetMap (1.053 Objekte an echten Positionen), ein plastischeres Licht im Modus **Echt** (schräge warme Nachmittagssonne, weniger flaches Streulicht, mehr Kontrast) und die fünf Plugins/Skills aus dem Instagram-Reel DglFHf3hBou (heruntergeladen in `skills/` und als Konto-Skills registriert). Die Stadt-Recherche (Zahlen, Sehenswürdigkeiten, amtliche Geodaten) steht in [docs/stadt-recherche.md](docs/stadt-recherche.md).
+
+## Version 5.6.0 – Blender-Modell der Stadt, Titelbild
+
+- **Blender-Szene:** `blender/neumarkt.blend` (18,8 MB, Luftbild eingepackt) baut Neumarkt aus denselben echten Daten wie das Spiel: 4.825 LoD2-Häuser (40.789 Wandflächen, 11.804 Dachflächen), Luftbild DOP20 als Boden (1187 × 2374 m), 2.820 Bäume, 929 Straßen, 371 Flächen, 27 Gewässer, 56 Bahnlinien. Gebaut von `blender/build_neumarkt.py` mit Daten aus `tools/export-blender.mjs`; gerendert mit Cycles auf der CPU (24 Proben, 1600 × 900, 23–52 s je Bild). Kein gekauftes Plugin; Blender 4.2.3 LTS lief headless in der Cloud.
+- **Sechs Render-Bilder** in `blender/renders/`: 01 Altstadt-Luftbild, 02 Münster/Rathaus, 03 Residenz/Altstadt, 04 Schützenstraße, 05 Gesamtstadt, 06 Marktplatz. Beschreibung, Kameras, Grenzen und Lizenzen in [blender/README.md](blender/README.md).
+- **Titelbild im Spiel:** Render 01 (als `game/src/titel.jpg`, 284 KB) liegt jetzt hinter dem Startbildschirm (`game/src/style.css`: dritte Hintergrund-Ebene auf `.title-screen`, auch in den Handy- und Quer-Regeln). Text, Radio und Knöpfe bleiben gleich; die dunklen Verläufe halten den Text lesbar. Die Live-3D-Szene läuft weiter im Hintergrund, wird aber vom Bild verdeckt.
+- **Was es nicht bringt:** Die Szene liefert keine neuen Stadtdaten – das Spiel baut dieselben LoD2-Häuser, Dächer, Bäume und dasselbe Luftbild schon selbst. Fassaden in Blender sind einfarbig (keine Fenster/Türen), Bäume Kugeln; außerhalb des Luftbilds ist der Boden grün. Beim Abgleich fiel kein falsches Haus und kein fehlendes Dach auf; die Render dienen als Vorlage für Bilder und Videos.
+- **Prüfung:** `npx vite build` ok (Titelbild als Asset `dist/assets/titel-*.jpg`), `node tools/check-city.mjs` bestanden; Browser (Software-WebGL, `?q=mid`, `game/scripts/shot-title.mjs`): Startbildschirm zeigt das Blender-Bild auf Desktop 1280 × 720 und Handy 390 × 844, Klick auf „Losfahren“ startet das Spiel (Modus `playing`, Schützenstraße 8, Startbildschirm weg), 0 Konsolenfehler. Screenshots `fotos/5.6.0-titel-desktop.png`, `fotos/5.6.0-titel-handy.png`, `fotos/5.6.0-nach-start.png`. Die Render-Bilder wurden angesehen, aber nicht in der APK auf einem echten Handy geprüft.
+- **Offen:** Keine Flugkamera im Spiel; die Blender-Szene ist nicht mit dem Spiel verbunden. Bäume, Fassaden und der Rand außerhalb des Luftbilds sind einfach. Keine Bildrate auf echter Hardware gemessen.
+- **Version 5.6.0**, Build ok.
 
 ## Version 5.5.0 – Insel mit Meer, Teleport per Kartenklick
 

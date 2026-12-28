@@ -16,6 +16,10 @@
 
 ---
 
+## Version 5.6.0 – Titelbild aus Blender, Neumarkt als 3D-Modell
+
+Neumarkt steht jetzt auch als echte Blender-Szene da: 4.825 LoD2-Häuser mit Wänden und Dächern, das Luftbild DOP20 als Boden, 2.820 Bäume und alle Straßen aus OpenStreetMap. Daraus entstanden sechs Render-Bilder (Altstadt, Münster, Residenz, Schützenstraße, Gesamtstadt, Marktplatz) im Ordner [blender/](blender/README.md). Das Luftbild der Altstadt ist jetzt das Titelbild des Spiels. Für die Stadt selbst bringt Blender keine neuen Daten – das Spiel baut dieselben Häuser schon in 3D; die Render dienen als Vorlage und für Videos. Details in [STATUS.md](STATUS.md).
+
 ## Version 5.5.0 – Insel mit Meer, Teleport per Kartenklick
 
 Neumarkt ist jetzt eine Insel. Die erfundenen Berge am Kartenrand sind weg; rund um die Stadt liegt ein Sandstrand, helles Flachwasser und dahinter blaues Meer bis zum Horizont. Man kann ein Stück ins Wasser fahren, aber nicht wegschwimmen: Eine unsichtbare Wand im Meer bremst sanft. In der großen Stadtkarte (`K`) reicht ein Klick auf die Karte, um sich dorthin zu teleportieren. Details in [STATUS.md](STATUS.md).
@@ -116,6 +120,8 @@ Modelle, Texturen, Himmel, Licht und die Fahrgeräusche sind aus Code erzeugt. D
   <tr><td><img src="docs/12-kochloeffel-platz.jpg" width="720" alt="Platz vor dem Rathaus mit Eiscafe Lorenzo, Vodafone, Kochlöffel in Taillengrün und Eiscafe Veneto"></td></tr>
   <tr><td><img src="docs/13-kochloeffel-nacht.jpg" width="720" alt="Ladenreihe an der Oberen Marktstraße bei Nacht: Eiscafe Lorenzo, Vodafone und Kochlöffel leuchten"></td></tr>
   <tr><td><img src="docs/14-hm.jpg" width="720" alt="H&M mit rotem Schild, links Nails - Fuß und mehr, rechts Juwelier Schlierf"></td></tr>
+  <tr><td><img src="docs/15-blender-altstadt.jpg" width="720" alt="Neumarkt in Blender: Altstadt mit Münster, echten LoD2-Dächern und Luftbild-Boden"></td></tr>
+  <tr><td><img src="docs/16-titelbild.jpg" width="720" alt="Startbildschirm von Oberpfalz Ride mit dem Blender-Titelbild der Altstadt"></td></tr>
 </table>
 
 ---
@@ -209,6 +215,7 @@ tools/check-city.mjs    Statische Prüfung: Häuser, Brunnen, Spielplätze, Korr
 - **Häuser:** 3D-Gebäudemodelle LoD2 Bayern, © Bayerische Vermessungsverwaltung, CC BY 4.0, https://geodaten.bayern.de/opengeodata/. Enthalten sind Grundriss, Wände, Dächer, Höhen, Dachform, Gebäudeart und Adressen.
 - **Dachfarben:** Digitales Orthophoto DOP20 (Farbe), © Bayerische Vermessungsverwaltung, CC BY 4.0, https://geodaten.bayern.de/opengeodata/. Je Dach wurde die Farbe aus dem Luftbild gemessen und für die 3D-Beleuchtung angepasst.
 - **Straßen, Flächen, Adressen, POIs, benannte Gebäude:** © OpenStreetMap-Mitwirkende, ODbL 1.0, https://www.openstreetmap.org/copyright.
+- **Blender-Modell (Ordner `blender/`):** nutzt dieselben Quellen (LoD2 Bayern, DOP20, OpenStreetMap, CC BY 4.0 / ODbL 1.0) und dient als Vorlage und für Render-Bilder; siehe [blender/README.md](blender/README.md).
 - **Nicht amtlich:** Fassadenfarben, Fenster, Türen und Fassadentexturen sind aus Code erzeugt.
 - **Musik:** Kevin MacLeod (incompetech.com), CC BY 4.0. Titel, Quellen und Änderungen (Neukodierung 96 kbit/s, Lautheit auf −15 LUFS angeglichen): [docs/RADIO-CREDITS.md](docs/RADIO-CREDITS.md).
 - **Schrift:** Barlow Condensed, The Barlow Project Authors, SIL Open Font License 1.1 ([docs/Barlow-OFL.txt](docs/Barlow-OFL.txt)).

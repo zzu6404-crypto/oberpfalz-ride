@@ -11,10 +11,11 @@ export const ACTIONS = [
   { id: 'drift', label: 'Drift (Handbremse)', short: 'Drift', kind: 'hold', def: ['Space'], touch: 'Drift', cls: 'tbtn-small' },
   { id: 'boost', label: 'Boost', kind: 'hold', def: ['ShiftLeft', 'ShiftRight'], touch: 'Boost', cls: 'tbtn-small' },
   { id: 'interact', label: 'Auftrag starten', short: 'Auftrag', kind: 'tap', def: ['KeyE'], touch: 'Auftrag', cls: 'tbtn-tiny' },
-  { id: 'garage', label: 'Garage', kind: 'tap', def: ['KeyV', 'KeyG'], touch: 'Garage', cls: 'tbtn-tiny' },
+  { id: 'garage', label: 'Garage', kind: 'tap', def: ['KeyV'], touch: 'Garage', cls: 'tbtn-tiny' },
   { id: 'camera', label: 'Kamera wechseln', short: 'Kamera', kind: 'tap', def: ['KeyC'], touch: 'Kamera', cls: 'tbtn-tiny' },
   { id: 'map', label: 'Stadtkarte', short: 'Karte', kind: 'tap', def: ['KeyK'], touch: 'Karte', cls: 'tbtn-tiny' },
   { id: 'light', label: 'Licht (Abend / Mittag / Nacht)', short: 'Licht', kind: 'tap', def: ['KeyN'], touch: 'Licht', cls: 'tbtn-tiny' },
+  { id: 'lookmode', label: 'Optik (Echt / GTA-Stil)', short: 'Optik', kind: 'tap', def: ['KeyG'], touch: 'Optik', cls: 'tbtn-tiny' },
   { id: 'horn', label: 'Hupe', kind: 'tap', def: ['KeyH'], touch: 'Hupe', cls: 'tbtn-tiny' },
   { id: 'reset', label: 'Zurücksetzen auf die Straße', short: 'Reset', kind: 'tap', def: ['KeyR'], touch: 'Reset', cls: 'tbtn-tiny' },
   { id: 'mute', label: 'Ton an/aus', short: 'Ton', kind: 'tap', def: ['KeyM'], touch: 'Ton', cls: 'tbtn-tiny' },
@@ -115,6 +116,11 @@ export function createControls({ keys, onAction, onStatus, onToast }) {
           for (const a of ACTIONS) {
             const v = s.bindings[a.id];
             if (Array.isArray(v)) bindings[a.id] = v.filter((c) => typeof c === 'string' && c && c !== 'Unidentified');
+          }
+          // Ältere Spielstände: G war bisher Garage (zusammen mit V). Jetzt ist G die Optik-Taste.
+          if (!Array.isArray(s.bindings.lookmode) && (bindings.garage || []).includes('KeyG')) {
+            bindings.garage = bindings.garage.filter((c) => c !== 'KeyG');
+            bindings.lookmode = ['KeyG'];
           }
         }
         if (s.touch && typeof s.touch === 'object') {

@@ -110,7 +110,7 @@
 <li><b>42</b>Energiezellen</li>
 <li><b>6</b>Rampen</li>
 </ul>
-<p class="title-foot">Tastatur: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> · <kbd>Shift</kbd> Boost · <kbd>Leertaste</kbd> Drift · <kbd>E</kbd> Auftrag · <kbd>V</kbd> Garage · <kbd>K</kbd> Karte · <kbd>N</kbd> Licht</p>
+<p class="title-foot">Tastatur: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> · <kbd>Shift</kbd> Boost · <kbd>Leertaste</kbd> Drift · <kbd>E</kbd> Auftrag · <kbd>V</kbd> Garage · <kbd>K</kbd> Karte · <kbd>N</kbd> Licht · <kbd>G</kbd> Optik (Echt / GTA-Stil)</p>
 </div>
 </div>
 <div id="titleLoading" class="title-loading"><span aria-hidden="true"></span>Stadt wird geladen …</div>
@@ -152,6 +152,10 @@
 <button data-q="mid">Mittel</button>
 <button data-q="high">Hoch</button>
 </div>
+</div>
+<div class="setting-row">
+<span>Optik (Echt / GTA-Stil)</span>
+<button id="btnLook" class="toggle" aria-pressed="false">GTA-Stil</button>
 </div>
 <div class="setting-row">
 <span>Effekte reduzieren</span>
@@ -265,22 +269,18 @@
 <header class="modal-head">
 <div>
 <h2>Stadtkarte</h2>
-<p class="modal-sub">Neumarkt i.d.OPf. · Start an der Schützenstraße 8 · <kbd>K</kbd> schließt die Karte</p>
+<p class="modal-sub">Neumarkt i.d.OPf. · <b>Klick auf die Karte: dorthin teleportieren</b> · <kbd>K</kbd> schließt die Karte</p>
 </div>
 <button id="mapClose" class="btn btn-ghost">Schließen</button>
 </header>
 <div class="map-wrap"><canvas id="mapCanvas" width="1040" height="1040"></canvas></div>
 <div class="map-legend">
-<span><i style="background:#4b525c"></i>Gebäude</span>
-<span><i style="background:#8b949f"></i>Straße</span>
 <span><i style="background:#e0a23a"></i>Rathaus</span>
 <span><i style="background:#a8874f"></i>Kirche &amp; Turm</span>
-<span><i style="background:#2f4a2a"></i>Park</span>
-<span><i style="background:#223d57"></i>Wasser</span>
 <span><i class="ring" style="border-color:#e0a23a"></i>Auftrag</span>
 <span><i class="dot" style="background:#f2c97a"></i>Energiezelle</span>
 <span><i class="tri"></i>Du</span>
-<span class="map-credit">Karte: © OpenStreetMap-Mitwirkende (ODbL)</span>
+<span class="map-credit">Luftbild: Bayerische Vermessungsverwaltung (CC BY 4.0) · Straßen: © OpenStreetMap-Mitwirkende (ODbL)</span>
 </div>
 </div>
 </section>

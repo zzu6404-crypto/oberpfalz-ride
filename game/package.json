@@ -1,6 +1,6 @@
 {
   "name": "oberpfalz-ride",
-  "version": "4.8.0",
+  "version": "5.5.0",
   "description": "Oberpfalz Ride – Open-World-3D-Spiel in Neumarkt i.d.OPf. mit echten LoD2-Häusern (three.js)",
   "private": true,
   "type": "module",

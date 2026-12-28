@@ -1,0 +1,419 @@
+{
+ "source": "Bayerisches Landesamt für Denkmalpflege – Denkmalliste Bayern, Gemeinde Neumarkt i.d.OPf. (373147), PDF",
+ "url": "https://geodaten.bayern.de/denkmal_static_data/externe_denkmalliste/pdf/denkmalliste_merge_373147.pdf",
+ "downloaded": "2026-12-28",
+ "note": "Baudenkmäler mit Adresse und amtlicher Kurzbeschreibung (Dachform, Material, Baujahr). Ergänzung zu OSM und LoD2.",
+ "count": 82,
+ "entries": [
+  {
+   "id": "D-3-73-147-126",
+   "addr": "Almstraße 37",
+   "desc": "Felsenkelleranlage, sog. Glossner-Keller, ehemals von drei Brauereien als Bierlagerkeller genutzt, mehrere in den anstehenden Felsen getriebene Stollen mit Natursteingantern, Verbindungsgängen und Lüftungsschächten, mit drei Zugängen, diese teilweise mit Ziegelsteinen ausgebaut, ab 1877, bez. 1886 und 1888."
+  },
+  {
+   "id": "D-3-73-147-2",
+   "addr": "Altenhofweg 4 a",
+   "desc": "Ehem. Mühle, zweigeschossiger Walmdachbau, 17./18. Jh."
+  },
+  {
+   "id": "D-3-73-147-88",
+   "addr": "Am Bibergarten 30",
+   "desc": "Wohnstallhaus, eingeschossiger und giebelständiger Satteldachbau mit verputztem Fachwerkgiebel, 18./19. Jh."
+  },
+  {
+   "id": "D-3-73-147-67",
+   "addr": "Am Höhenberg 1",
+   "desc": "Ehem. Hirtenhaus, eingeschossiger und traufständiger Wohnstallbau mit Fachwerkgiebel, Anfang 18. Jh."
+  },
+  {
+   "id": "D-3-73-147-66",
+   "addr": "Am Höhenberg 21",
+   "desc": "Hausfigur, Christus an der Geißelsäule, um 1870."
+  },
+  {
+   "id": "D-3-73-147-27",
+   "addr": "Am Kalvarienberg",
+   "desc": "Lourdesgrotte, 1897."
+  },
+  {
+   "id": "D-3-73-147-119",
+   "addr": "Am Kalvarienberg",
+   "desc": "Heilig-Grab-Anlage, zur Wallfahrt gehörig; Grabkapelle, einfache, eingeschossige, verputzte Nachbildung des Heiligen Grabes in Jerusalem, Rundbau mit zehnteiliger, vorgeblendeter Arkadenreihe, barockem Dachreiter und quadratischem Vorbau, vom Kapuzinermönch P. Adrian, 1684; mit Ausstattung; fünf zugehörige Holzkapellen, kleine eingeschossige Holzständerbauten über rechteckigem Grundriss, Holzschindelverkleidung, Sattel- bzw. Walmdächer mit Vordach auf Stützen, 1689 und 1714, spätere Reparaturphasen; mit Ausstattung."
+  },
+  {
+   "id": "D-3-73-147-120",
+   "addr": "Am Kalvarienberg",
+   "desc": "Marienkapelle, zur Wallfahrt gehörig, verputzter Massivbau auf rechteckigem Grundriss, mit Satteldach und verblechtem Dachreiter, 1820/30; mit Ausstattung. nachqualifiziert Baudenkmäler - Stand 07.10.2026 © Bayerisches Landesamt für Denkmalpflege Seite 1/18"
+  },
+  {
+   "id": "D-3-73-147-26",
+   "addr": "Am Kalvarienberg; Am Mariahilfberg; Am Steinbruch",
+   "desc": "Kreuzigungsgruppe, in gerundeter Nische; Kruzifixus im Dreinageltypus, mit den Assistenzfiguren Maria und Johannes Evang., bez. 1925."
+  },
+  {
+   "id": "D-3-73-147-28",
+   "addr": "Am Kalvarienberg; Am Weinberg; Maria-Ferdinanda-Straße 28",
+   "desc": "Kreuzweg, Betonpfeiler mit Satteldach-Gehäuse und rechteckiger Bildnische, Bilder in Messing graviert 1847, erneuert 1885 und 1931."
+  },
+  {
+   "id": "D-3-73-147-25",
+   "addr": "Am Ludwigshain",
+   "desc": "Kriegerdenkmal für die Gefallenen von 1870/71, Obelisk auf Inschriftsockel und gestuftem Unterbau, mit Widmungsinschrift in Bronze, bez. 1877."
+  },
+  {
+   "id": "D-3-73-147-55",
+   "addr": "Am Mariahilfberg 2; Am Mariahilfberg 1",
+   "desc": "Wallfahrt Mariahilf, gegründet zwischen 1674 und 1679, mit Eremitenklause, später Karmelitenkloster, seit 1906 Priorat; kath. Wallfahrtskirche Mariahilf, polygonal schließender Saalbau mit Fassadenturm und Pilastergliederung, 1718-27 von Konrad Wurzer und Kaspar Schobert nach Plänen des Kapuzinerpaters Simplizius, Turm 1757 vollendet nach Plänen von Bartholomäus Wallner, nach Blitzschlag 1841 wiederaufgebaut; Karmelitenpriorat, an den Chor der Kirche angefügter zweigeschossiger und gegliederter Walmdachbau mit Quadersockel, Zwerchflügeln, Eingangsvorbau und Pilastergliederungen, 1907-08; Klostertor mit rundbogiger Einfahrt und Werksteingestaltung, 1907-08."
+  },
+  {
+   "id": "D-3-73-147-89",
+   "addr": "Am Rödelberg 3",
+   "desc": "Wohnhaus, ehem. Gasthaus, zweigeschossiger Walmdachbau, 1829."
+  },
+  {
+   "id": "D-3-73-147-106",
+   "addr": "",
+   "desc": "B 299; Bahnlinie Regensburg-Nürnberg; Dr.-Kurz-Straße; Ludwig-Donau-Main-Kanal; Nähe Nürnberger Straße; Nähe Mühlstraße; Mühlstraße 17; Nähe EFA-Straße; Pilsach-Leitgraben; Schwarzach-Leitgraben; Missanger; Untere Mooswiesen. Abschnitt des Ludwig-Donau-Main-Kanals, künstlich angelegte Wasserstraße zwischen Kelheim und Bamberg auf einer Länge von 173 km mit ehemals 100 Schleusen, zahlreichen wasser- und schifffahrtstechnischen Anlagen und Gebäuden zur Herstellung eines durchgehenden Wasserweges zwischen Nordsee und dem Schwarzen Meer, auf Veranlassung König Ludwigs I. von Bayern durch Heinrich Freiherr von Pechmann, 1836-45; Bachdurchführung, Naturstein, 1836-45; Pilsacher Leitgraben mit nördlichem Ausleitbauwerk, Mitte 19. Jh.; Abschlagsbauwerk mit erhaltenem Tunnelstück, gleichzeitig. nachqualifiziert Baudenkmäler - Stand 07.10.2026 © Bayerisches Landesamt für Denkmalpflege Seite 2/18"
+  },
+  {
+   "id": "D-3-73-159-26",
+   "addr": "B 299; Ludwig-Donau-Main-Kanal",
+   "desc": "Abschnitt des Ludwig-Donau-Main-Kanals, künstlich angelegte Wasserstraße zwischen Kelheim und Bamberg auf einer Länge von 173 km mit ehemals 100 Schleusen, zahlreichen wasser- und schifffahrtstechnischen Anlagen und Gebäuden zur Herstellung eines durchgehenden Wasserweges zwischen Nordsee und dem Schwarzen Meer, auf Veranlassung König Ludwigs I. von Bayern durch Heinrich Freiherr von Pechmann, 1836-45; Wegbrücke, 1836-45."
+  },
+  {
+   "id": "D-3-73-147-4",
+   "addr": "Bahnhofstraße 8",
+   "desc": "Ehem. Evangelisches Schulhaus, zweigeschossiger Walmdachbau mit Mittelrisalit und Werksteingliederungen, 1880, Wiederaufbau 1946/47."
+  },
+  {
+   "id": "D-3-73-147-60",
+   "addr": "Beckenmühle 2",
+   "desc": "Mühlengebäude, zweigeschossiger Walmdachbau, 18. Jh."
+  },
+  {
+   "id": "D-3-73-147-61",
+   "addr": "Berliner Ring 8",
+   "desc": "Ehem. Wohnstallhaus, später Gasthaus, eingeschossiger Steildachbau, beidseitig mit Fachwerkgiebel, 18. Jh."
+  },
+  {
+   "id": "D-3-73-147-107",
+   "addr": "Berliner Ring; Ludwig-Donau-Main-Kanal; Nähe Berliner Ring; Nähe Ludwig-Donau- Main-Kanal",
+   "desc": "Abschnitt des Ludwig-Donau-Main-Kanals, künstlich angelegte Wasserstraße zwischen Kelheim und Bamberg auf einer Länge von 173 km mit ehemals 100 Schleusen, zahlreichen wasser- und schifffahrtstechnischen Anlagen und Gebäuden zur Herstellung eines durchgehenden Wasserweges zwischen Nordsee und dem Schwarzen Meer, auf Veranlassung König Ludwigs I. von Bayern durch Heinrich Freiherr von Pechmann, 1836-45."
+  },
+  {
+   "id": "D-3-73-147-6",
+   "addr": "Bräugasse 19",
+   "desc": "Ehem. Wohnhaus, sog. Schreiberhaus, zweigeschossiger Halbwalmdachbau mit Fachwerkobergeschoss, Außentreppe und Traufschrot (rekonstr.), 1430 (dendro.dat.), mit Umbau 1610 (im Keller bez.) und Überformung 1780; Mikwe, jüdisches Ritualbad, um 1450."
+  },
+  {
+   "id": "D-3-73-147-95",
+   "addr": "Bühlerstraße 1",
+   "desc": "Evang.-Luth. Kirche St. Margaretha, ehem. kath. Schlosskapelle, polygonal schließender Saalbau mit Westturm und Zwiebelhaube, 1680 auf älteren Grundmauern errichtet, später umgestaltet; mit Ausstattung."
+  },
+  {
+   "id": "D-3-73-147-94",
+   "addr": "Bühlerstraße 3 a",
+   "desc": "Wohnhaus, Teil des ehem. Schlosswirtschaftsgebäude, sog. Gesindebau, zweigeschossiger Mansardwalmdachbau mit Zwerchflügel, 17./18. Jh., später verändert. nachqualifiziert Baudenkmäler - Stand 07.10.2026 © Bayerisches Landesamt für Denkmalpflege Seite 3/18"
+  },
+  {
+   "id": "D-3-73-147-97",
+   "addr": "Burgruine Wolfstein",
+   "desc": "Ruine der Burg der Herren von Wolfstein, 1120 belegt, ab 1293 im Besitz der Sulzbürger, 1460 böhmisches Lehen, 1465 pfalzgräflich, seit dem 17. Jh. Verfall; Hauptburg über trapezförmigem Grundriss, mit Halsgräben, erhaltene Teile der Ringmauer, des romanischen Bergfrieds und der Burgkapelle, 1. Hälfte 13. Jh., die anderen Gebäudereste und die Außenmauern des Hauptwohnhauses, spätgotisch."
+  },
+  {
+   "id": "D-3-73-147-29",
+   "addr": "Föhrenweg",
+   "desc": "Steinkreuz, griechisches Tatzenkreuz mit Armstützen, Kalkstein, wohl spätmittelalterlich."
+  },
+  {
+   "id": "D-3-73-147-34",
+   "addr": "Georg-Schuierer-Weg 1; Ludwig-Donau-Main-Kanal; Nähe Nürnberger Straße",
+   "desc": "Kanalhafen Neumarkt, Bestandteil des Ludwig-Donau-Main-Kanals, Kaimauern aus Sandstein, 1836-45; Eisenkran, bez. I.W. Spaeth 1844."
+  },
+  {
+   "id": "D-3-73-147-127",
+   "addr": "Gießereistraße 3",
+   "desc": "Jüdischer Friedhof, rechteckige Anlage mit Mittelweg und Reihengräbern, 1879/80 angelegt; Taharahaus, kleiner Walmdachbau, gleichzeitig, später zu Wohnhaus umgebaut; umlaufende Friedhofsmauer mit Tor an der Westseite, gleichzeitig; zahlreiche Grabsteine."
+  },
+  {
+   "id": "D-3-73-147-8",
+   "addr": "Glasergasse 9",
+   "desc": "Wohnhaus, zweigeschossiger Halbwalmdachbau mit Eckquaderung, 18. Jh."
+  },
+  {
+   "id": "D-3-73-147-20",
+   "addr": "Hofplan 3; Klostergasse; Schwesterhausgasse 1",
+   "desc": "Sog. Klostertor, Torwand mit Treppengiebel, zwei Fußgängerpforten und Figurennische, 1858. nachqualifiziert Baudenkmäler - Stand 07.10.2026 © Bayerisches Landesamt für Denkmalpflege Seite 4/18"
+  },
+  {
+   "id": "D-3-73-147-1",
+   "addr": "",
+   "desc": "Hofplan 3; Nähe Pulverturmgasse; Pulverturmgasse 4; Pulverturmgasse 10; Pulverturmgasse 10 a; Pulverturmgasse 14; Rainbügl 16; Ringstraße 2; Ringstraße 4; Schwesterhausgasse 3; Schwesterhausgasse 9; Schwesterhausgasse 10; Schwesterhausgasse 11; Schwesterhausgasse 12; Viehmarkt 10 a; Pulverturmgasse 3; Klostergasse 12 a; Untere Kaserngasse 5. Reste der ehem. Stadtbefestigung des 14. Jh., Abbruch seit dem 19. Jh., Mauerabschnitte, Tore, Türme und Reste des Stadtgrabens, des Zwingers und der ehem. barocken Schlossschanze, Bruchstein, erhaltene Teil unter den Adressen: Klostergasse 12a, Gimplturm, dreigeschossiger und giebelständiger Rechteckturm mit Satteldach; Pulverturmgasse, längerer Abschnitt der Mauer und Abschnitt des weitgehend überbauten Stadtgrabens; Pulverturmgasse 3, Pulverturm mit Maulscharten und Kegeldach; Pulverturmgasse 4, einbezogener Abschnitt der Mauer und zweigeschossiger, halbrunder Turm mit Wohnhauseinbau und eingeschossigem Pultdachanbau; Pulverturmgasse 10, einbezogener Zwingerturm; Pulverturmgasse 14, einbezogener Zwingerturm; Rainbügl, Stadtmauerabschnitte und Reste des Stadtgrabens sowie halbrunder Turmstumpf bei Rainbügl 16; Residenzplatz, Abschnitt der Stadtmauer und des Stadtgrabens mit Futtermauer; Untere Kaserngasse 5, Schuldturm, Rundturm mit Kegeldach, 2. Hälfte 16. Jh. und anschließendem Mauerabschnitt; Schwesterhausgasse 1, einbezogener Rest eines Rundturms; Schwesterhausgasse 3, einbezogener Rest eines Rundturms; Schwesterhausgasse 9, einbezogenes Stück der Stadtmauer; Schwesterhausgasse 10, sog. Bertleinsturm, rechteckiger dreigeschossiger und giebelständiger Satteldachbau, im Kern 14. Jh."
+  },
+  {
+   "id": "D-3-73-147-23",
+   "addr": "Hofplan 4 a; Klostergasse 11",
+   "desc": "Wohnhaus, zweiteiliger Komplex mit Vorderhaus und Rückgebäude; Vorderhaus, zweigeschossiger Walmdachbau mit Zwerchgaube und Ausleger, 18. Jh.; Rückgebäude, dreigeschossiger und traufständiger Satteldachbau mit Pilastergliederung und Zwerchgaube, Mitte 19. Jh."
+  },
+  {
+   "id": "D-3-73-147-68",
+   "addr": "Holzheimer Hauptstraße 36; Holzheimer Hauptstraße 46; Nähe Holzheimer Hauptstraße",
+   "desc": "Dorfkapelle Mariahilf, traufständiger Satteldachbau mit eingezogener Polygonalapsis und Giebeldachreiter, neugotisch, 1870; mit Ausstattung."
+  },
+  {
+   "id": "D-3-73-147-71",
+   "addr": "Iberlsmühle 1",
+   "desc": "Mühlengebäude, zweigeschossiger Walmdachbau, bez. 1770."
+  },
+  {
+   "id": "D-3-73-147-111",
+   "addr": "Im Klafter",
+   "desc": "Hochbehälter des städtischen Wasserwerks, unterirdisches Reservoir aus Stampfbeton, darüber historisierender Betonbau im Charakter eines quadratischen Befestigungsturms, bez. 1894. nachqualifiziert Baudenkmäler - Stand 07.10.2026 © Bayerisches Landesamt für Denkmalpflege Seite 5/18"
+  },
+  {
+   "id": "D-3-73-147-16",
+   "addr": "",
+   "desc": "Im Kloster 9; Kapuzinerstraße 3; Im Kloster 5 b; Im Kloster 6; Kapuzinerstraße 4; Kapuzinerstraße 5. Ehem. Kapuzinerkloster, ab 1674 errichtet aus den Steinen der Burg Wolfstein auf dem Gebiet des ehem. Hofgartens, 1803 säkularisiert; ehem. Klosterkirche, seit 1855 Evang.-Luth. Christuskirche, Saalbau mit schwach eingezogenem, gerade geschlossenem Chor, nördlicher Seitenkapelle und Westturm, 1674-76 (dendro.dat.), Weihe 1677, 1803-55 Teilung und Nutzung als Stadel, 1854/59 Wiederbelebung des Kirchenraumes, Turm 1862/1952, 1937 Neugestaltung mit Umbau und Erweiterung des Ostteils; mit Ausstattung; ehem. Klostergebäude, zweigeschossiger und gegliederter Dreiflügelbau mit Walmdächern, Tordurchgang und Aufzugsgaube, 2. Hälfte 17. Jh.; ehem. Brauerei, zweigeschossiger Satteldachbau, 1761/62 (dendro.dat.), westliche Erweiterung 1823/24 (dendro.dat.)."
+  },
+  {
+   "id": "D-3-73-147-93",
+   "addr": "Im Voggenthal 6",
+   "desc": "Dorfkapelle St. Maria, traufständiger und polygonal geschlossener Satteldachbau mit Giebeldachreiter, 1885; mit Ausstattung."
+  },
+  {
+   "id": "D-3-73-147-14",
+   "addr": "Ingolstädter Straße 3",
+   "desc": "Finanzamt, dreigeschossiger Walmdachbau mit Zwerchgiebel, Werksteinportal, Eckerker und Einfahrt mit Pilastergliederung, Vasenaufsätzen und Eisengitter, historistisch, bez. 1911."
+  },
+  {
+   "id": "D-3-73-147-15",
+   "addr": "Ingolstädter Straße 17",
+   "desc": "Villa, sog. Hubertusvilla, asymmetrischer und zweigeschossiger Walmdachbau mit Außentreppe, Eckturm, Ziergiebel und Werksteingliederungen, historisierender Jugendstil, 1904; Gusseisenzaun mit Betonpfosten, Jugendstil, gleichzeitig."
+  },
+  {
+   "id": "D-3-73-147-72",
+   "addr": "Ischhofener Straße 15",
+   "desc": "Historische Ausstattung, barocker Kreuzwegzyklus, in Neubau der Dorfkapelle St. Maria."
+  },
+  {
+   "id": "D-3-73-147-73",
+   "addr": "Karhof 5",
+   "desc": "Dorfkapelle St. Maria, polygonal geschlossener Satteldachbau mit Giebeldachreiter, 19./20. Jh."
+  },
+  {
+   "id": "D-3-73-147-74",
+   "addr": "Karhof 9",
+   "desc": "Wohnstallhaus, eingeschossiger Steildachbau mit Schopfwalm, 18./19. Jh., Dach 1843 (dendro.dat.)."
+  },
+  {
+   "id": "D-3-73-147-19",
+   "addr": "Kirchengasse 15; Kirchengasse 15 a",
+   "desc": "Bürgerhaus, zweigeschossiger und traufständiger Satteldachbau mit spitzbogiger Tordurchfahrt, im Kern 15./16. Jh., Fassade 19. Jh., Wiederaufbau 1946/47. nachqualifiziert Baudenkmäler - Stand 07.10.2026 © Bayerisches Landesamt für Denkmalpflege Seite 6/18"
+  },
+  {
+   "id": "D-3-73-147-21",
+   "addr": "Klostergasse 9",
+   "desc": "Bürgerhaus, zweigeschossiger und giebelständiger Steildachbau mit Treppengiebel, 16./17. Jh."
+  },
+  {
+   "id": "D-3-73-147-30",
+   "addr": "Mühlstraße 17",
+   "desc": "Papierfabrik Laabermühle, Rundbogenstil, 1840-45; Hauptgebäude, dreieinhalbgeschossiger Walmdachbau mit Putzrustika und Gesimsteilung; Fabrikgebäude, eingeschossiger Steildachbau."
+  },
+  {
+   "id": "D-3-73-147-10",
+   "addr": "Münsterplatz 1",
+   "desc": "Kath. Pfarrhaus, zweigeschossiger Walmdachbau mit Putzgliederung und Pilasterportal, barock, von Georg Martin Buchtler, 1714, Wiederaufbau Hanns Meier, 1947."
+  },
+  {
+   "id": "D-3-73-147-9",
+   "addr": "Münsterplatz 2",
+   "desc": "Münster St. Johann Baptist, dreischiffige Hallenkirche mit stattlichem Westturm, teilweise verputztes Sandsteinquadermauerwerk, Baubeginn wohl in der 2. Hälfte des 14. Jh., Chor bez. 1404, Dachstuhl 1407 (dendro.dat.), Weihe 1432, Turm 1556-87 erhöht, Neuausstattungen 17.-19. Jh., nach Kriegszerstörung 1945 instandgesetzt; mit Ausstattung."
+  },
+  {
+   "id": "D-3-73-147-131",
+   "addr": "Münsterplatz 2",
+   "desc": "Ölbergkapelle, kleiner Sandsteinquaderbau mit Satteldach und großen Spitzbogenöffnungen, neugotisch, 1864, nach Kriegszerstörung wiederaufgebaut 1952/53; farbig gefasste Holzfiguren von Richard Lux, gleichzeitig."
+  },
+  {
+   "id": "D-3-73-147-98",
+   "addr": "Nähe Burg Wolfstein",
+   "desc": "Dorfkapelle St. Maria, polygonal geschlossener Satteldachbau mit Giebeldachreiter, bez. 1891; mit Ausstattung."
+  },
+  {
+   "id": "D-3-73-147-59",
+   "addr": "Nähe Carl-Zinn-Straße",
+   "desc": "Steinkreuz, griechische Form, Sandstein, wohl spätmittelalterlich."
+  },
+  {
+   "id": "D-3-73-147-129",
+   "addr": "Nähe Föhrenweg",
+   "desc": "Kriegsgräberstätte, Friedhof für ausländische Kriegsgefangene und ZwangsarbeiterInnen aus beiden Weltkriegen, aus ganz Bayern umgebettet und zusammengelegt, ummauerte, gärtnerisch gestaltete Anlage mit Eingangsbau, zentralem Mahnmal und Pultsteinen aus Granit mit Bronzetafeln, Anfang der 1950er Jahre bis 1966."
+  },
+  {
+   "id": "D-3-73-147-75",
+   "addr": "Nähe Labersrichter Straße",
+   "desc": "Dorfkapelle St. Maria, Flachsatteldachbau mit eingezogener, halbrunder Apsis, 1834; mit Ausstattung. nachqualifiziert Baudenkmäler - Stand 07.10.2026 © Bayerisches Landesamt für Denkmalpflege Seite 7/18"
+  },
+  {
+   "id": "D-3-73-147-112",
+   "addr": "Nähe Nürnberger Straße; Nürnberger Straße 12",
+   "desc": "Steinkreuz, griechische Form, Sandstein, wohl spätmittelalterlich."
+  },
+  {
+   "id": "D-3-73-147-91",
+   "addr": "Nähe Staufer Hauptstraße",
+   "desc": "Dorfkapelle Unbefleckte Empfängnis Mariä, giebelständiger, polygonal geschlossener Satteldachbau mit verbrettertem Giebeldachreiter und Putzgliederungen, 1852; mit Ausstattung."
+  },
+  {
+   "id": "D-3-73-147-31",
+   "addr": "Nürnberger Straße 12",
+   "desc": "Erweiterungs- und Kopfbau des ehem. Städtischen Krankenhauses, heute Klinikum Neumarkt, zweigeschossiger, verputzter und L-förmiger Ziegelbau mit Mansardwalmdächern, Gesimsgliederung und Ecklisenen, an der Südwestseite dreigeschossiger Eingangsrisalit mit Dreiecksgiebeln und Vorhalle, neubarock mit Formen des Heimatstils, nach Plänen des Stadtbaumeisters Ernst Kern, 1925-26; über eingeschossigen Verbindungstrakt mit der Kirche St. Anna verbunden."
+  },
+  {
+   "id": "D-3-73-147-32",
+   "addr": "Nürnberger Straße 14",
+   "desc": "Kath. Nebenkirche St. Anna, ehem. Siechenhauskapelle, Saalkirche mit eingezogenem Polygonalchor, hoher Glockendachreiter, Putzgliederungen und Pilasterportal, 1678-79, Umbau und Erweiterung 1746-48; mit Ausstattung."
+  },
+  {
+   "id": "D-3-73-147-33",
+   "addr": "Nürnberger Straße 16",
+   "desc": "Pfarrhaus, zweigeschossiger und giebelständiger Satteldachbau mit Treppengiebeln, Spitzbogenfenstern und Putzgliederungen, neugotisch, 1840/41."
+  },
+  {
+   "id": "D-3-73-147-35",
+   "addr": "Obere Marktstraße 8",
+   "desc": "Wohn- und Geschäftshaus, ehem. Schultheißenamt, zweigeschossiger und giebelständiger Halmwalmdachbau mit Erker und Giebelwand mit Nischen, im Kern 15./16. Jh., historisierende Umgestaltung bez. 1911, Wiederaufbau 1946/47."
+  },
+  {
+   "id": "D-3-73-147-36",
+   "addr": "Obere Marktstraße 25",
+   "desc": "Wohnhaus, dreigeschossiger und giebelständiger Steildachbau mit Stufengiebel und Putzgliederungen, im Kern 17. Jh., Wiederaufbau 1946/47."
+  },
+  {
+   "id": "D-3-73-147-38",
+   "addr": "Obere Marktstraße 42",
+   "desc": "Wohn- und Geschäftshaus, zweigeschossiger und giebelständiger Eckbau mit Schopfwalmdach, Werksteinportal und -erker, barockisierend, 1922, Wiederaufbau 1948/49. nachqualifiziert Baudenkmäler - Stand 07.10.2026 © Bayerisches Landesamt für Denkmalpflege Seite 8/18"
+  },
+  {
+   "id": "D-3-73-147-118",
+   "addr": "Pfarrer-A.-Lang-Platz; Pfarrer-A.-Lang-Platz 1; Pfarrer-A.-Lang-Platz 3",
+   "desc": "Kath. Pfarrkirche St. Willibald, Zentralbau mit Zeltdach über kreuzförmigen Grundriss, mit umlaufendem farbigen Fensterband, Blankziegel und Sichtbeton, außen von dreieckigen, in die Raumecken gesetzten Stahlbetonträgern überspannt, von Franz X. Gärtner, 1965/66; mit Ausstattung; niedriger freistehender Glockenturm, skulptural aufgefasster Glockenträger auf vier Stützen, Sichtbeton; Pfarrhaus, eingeschossiger Flachdachbau mit Garage, Blankziegel und Sichtbeton, gleichzeitig."
+  },
+  {
+   "id": "D-3-73-147-82",
+   "addr": "Pöllinger Hauptstraße 49",
+   "desc": "Ehem. Gasthaus, zweigeschossiger Walmdachbau, 17./18. Jh."
+  },
+  {
+   "id": "D-3-73-147-41",
+   "addr": "Pulverturmgasse 27",
+   "desc": "Bürgerhaus, zweigeschossiges Eckhaus mit Steildach und Eckerker mit Zwiebelhaube, 17./18. Jh., Wiederaufbau 1947."
+  },
+  {
+   "id": "D-3-73-147-54",
+   "addr": "Rathausplatz 1",
+   "desc": "Rathaus, zweigeschossiger Steildachbau mit Treppengiebeln, Zwerchflügel, Durchfahrt und Kastenerker mit Wappen, im Kern 16. Jh., Wappenschild bez. 1575, nach Kriegszerstörung wiederaufgebaut von Hanns Meier, bez. 1956."
+  },
+  {
+   "id": "D-3-73-147-105",
+   "addr": "Regensburger Straße 18; Regensburger Straße 16",
+   "desc": "Kath. Friedhofskirche St. Jobst, Saalbau mit eingezogenem Polygonalchor, Seitenkapelle und zahlreichen historischen Grabplatten, 1654 nach Zerstörung wiedererrichtet, Überformungen und Dachreiter wohl von 1878; mit Ausstattung, nach 1750; Aussegnungshalle, eingeschossiger Walmdachbau mit Blendbogen und Pfeilervorhalle (in neuen Vorbau integriert), neuromanisch, um 1880; im Friedhof."
+  },
+  {
+   "id": "D-3-73-147-44",
+   "addr": "Rennbahnstraße 1",
+   "desc": "Villa, eingeschossiger Zweiflügelbau mit vorkragenden Satteldächern und Ecktum, zweifarbiger Backstein, Turmobergeschoss mit Fachwerk, um 1890; Einfriedung, gleichzeitig."
+  },
+  {
+   "id": "D-3-73-147-45",
+   "addr": "Residenzplatz 1; Residenzplatz 7; Residenzplatz 1a",
+   "desc": "Ehem. Schloss der Pfalzgrafen, jetzt Amtsgericht, urspr. vier-, jetzt dreiflügelige Anlage, spätgotisch, 1410, nach Brand 1520- 39 erneuert; Hauptflügel dreigeschossiger und traufständiger Halbwalmdachbau mit mittlerem Schneckenturm, rückseitig mit Erkerturm und Brückentor, Ostflügel dreigeschossiger Walmdachbau, Westflügel, sog. Krümperstallung, zweigeschossiger Walmdachbau, im 18. Jh. Umbau zum Stall; südwestlich Torwarthaus (Reststück des Südwestflügels), dreigeschossiger Pultdachbau mit eingeschossigem Pultdachvorbau. nachqualifiziert Baudenkmäler - Stand 07.10.2026 © Bayerisches Landesamt für Denkmalpflege Seite 9/18"
+  },
+  {
+   "id": "D-3-73-147-46",
+   "addr": "Residenzplatz 2",
+   "desc": "Kath. Stadtpfarrkirche zu Unserer Lieben Frau, ehem. Hofkirche Mariä Himmelfahrt, dreischiffige Basilika mit eingezogenem und gewölbtem Polygonalchor, flachgedecktem Mittelschiff und gewölbten Seitenschiffen, Fundament für zwei Westtürme, im Kern frühes 15. Jh., südlicher Turm 1535 von Wolf Keul vollendet, Ende 16. Jh. Verbreiterung und 1701-02 tiefgreifender Umbau des Langhauses unter Jakob Engel, nach Kriegszerstörung 1945 Wiederherstellung 1949 (Chor ) und 1953/54 (Langhaus); mit Ausstattung."
+  },
+  {
+   "id": "D-3-73-147-47",
+   "addr": "Residenzplatz 3",
+   "desc": "Ehem. Kastengebäude und Zeughaus, von 1850 bis 1909 als Reitstadel genutzt, Umfassungsmauern eines dreigeschossigen Steildachbaus mit Treppengiebel, rundbogigem Einfahrtstor, Treppentürmchen und Wappentafel, 1. Hälfte des 16. Jh., Kriegsruine 1945, Wiederaufbau 1980/81 als Kulturzentrum."
+  },
+  {
+   "id": "D-3-73-147-90",
+   "addr": "Schmermühle 3",
+   "desc": "Mühlengebäude, zweigeschossiger Walmdachbau, 17./18. Jh."
+  },
+  {
+   "id": "D-3-73-147-80",
+   "addr": "Schweizerstraße 40",
+   "desc": "Kath. Pfarrkirche St. Ägidius, Saalbau mit Chorturm, Zwiebelhaube und Turmstrebepfeilern, gotisch, umgestaltet im 18. Jh.; mit Ausstattung."
+  },
+  {
+   "id": "D-3-73-147-76",
+   "addr": "St.-Andreas-Straße 11",
+   "desc": "Kath. Kirche St. Andreas, Saalbau mit Chorturm, Walmdach und Spitzhelm, 1725-26 unter Einbeziehung des gotischen Chorturms; mit Ausstattung."
+  },
+  {
+   "id": "D-3-73-147-92",
+   "addr": "Steinberg 4",
+   "desc": "Kath. Wallfahrtskapelle zum Gegeißelten Heiland, Saalbau mit eingezogener halbrunder Apsis und Giebeldachreiter auf Konsolen, neugotisch, 1837; mit Ausstattung."
+  },
+  {
+   "id": "D-3-73-147-50",
+   "addr": "Sterngasse 2",
+   "desc": "Kruzifix, Dreinageltypus, farbig gefasstes Holz, mit Blechdach, 19. Jh."
+  },
+  {
+   "id": "D-3-73-147-65",
+   "addr": "St.-Helena-Straße 12",
+   "desc": "Kath. Filialkirche St. Helena, Saalbau mit Chorturm, Walm- und Haubendach, gotisch, im 18. Jh. umgestaltet; mit Ausstattung; ehem. Friedhofbefestigung, Mauerreste und Torbau im Osten, Anfang 16. Jh.; westliches Torhaus, Walmdachbau mit offenem Dachstuhl, 16./17. Jh. nachqualifiziert Baudenkmäler - Stand 07.10.2026 © Bayerisches Landesamt für Denkmalpflege Seite 10/18"
+  },
+  {
+   "id": "D-3-73-147-83",
+   "addr": "St.-Martin-Straße 10; Nähe St.-Martin-Straße",
+   "desc": "Kath. Pfarrkirche St. Martin, dreischiffige Basilika mit eingezogenem, dreiseitigem Chor und westlichem Fassadenturm, 1934-36 nach Plänen von Friedrich Haindl sen. unter Einbeziehung von Teilen des Vorgängerbaus aus der 1. Hälfte 18. Jh.; mit Ausstattung; Friedhofsmauer, Quadermauerwerk, 1934-36; Ölberg, 2. Hälfte 19. Jh., in offenem Satteldachgehäuse, um 1934-36; Leichenhaus, gegliederter Satteldachbau mit Glockendachreiter, um 1934- 36."
+  },
+  {
+   "id": "D-3-73-147-52",
+   "addr": "",
+   "desc": "Untere Kaserngasse 6; Untere Kaserngasse 6 a; Untere Kaserngasse 7; Untere Kaserngasse 7a; Untere Kaserngasse 7b. Ehem. Kaserne, 1719 errichtet, in Benutzung bis 1909; Kasernenbau, dreigeschossiger Walmdachbau mit zurückgesetztem Obergeschoss und Fußwalm; Kasernenbau, langgestreckter dreigeschossiger Walmdachbau mit zurückgesetztem Obergeschoss, Sockelabböschung und Vorzeichen."
+  },
+  {
+   "id": "D-3-73-147-128",
+   "addr": "Viehmarkt 1",
+   "desc": "Ehem. Gansbrauerei, Brauerei- und Mälzereigebäude, zweigeschossige Satteldachbauten, um 1842 über älteren Kellergewölben des 17./18. Jh. errichtet, 1946 nach Kriegsschaden wiederhergestellt; mit Ausstattung."
+  },
+  {
+   "id": "D-3-73-147-100",
+   "addr": "Weiherstraße 7; Weiherstraße 7 b",
+   "desc": "Stadtpark, zentral ehem. Schlossschanze, 1504/05, Ausbau und Erweiterung zu dreiseitiger Wallanlage mit Graben im 17. Jh., Umgestaltung zu Volksgarten mit großer abterrassierter Rasenfläche auf dem Plateau der Schanze, mit umgebender Wegeführung und Anlagen im Sinne des späten Landschaftsgartens, 1925."
+  },
+  {
+   "id": "D-3-73-147-57",
+   "addr": "Weißenfeldplatz",
+   "desc": "Denkmal König Max I. Joseph, König von Bayern, Büste auf Steinsockel, 1825/26."
+  },
+  {
+   "id": "D-3-73-147-122",
+   "addr": "Wildbad 1",
+   "desc": "Klosterkirche St. Josef, Saalbau mit umlaufender Empore, offenem Dachstuhl, eingezogenem Chor und gedrungener Doppelturmfassade, von Paul Liebergesell und Feodor Lehmann, 1932."
+  },
+  {
+   "id": "D-3-73-147-79",
+   "addr": "Zur Kapelle 5",
+   "desc": "Bauernhaus, zweigeschossiger und giebelständiger Satteldachbau mit Putzquaderungen, 2. Hälfte 19. Jh."
+  },
+  {
+   "id": "D-3-73-147-99",
+   "addr": "Zur Kapelle 11",
+   "desc": "Kapelle St. Michael, dreiseitig geschlossener Saalbau mit Giebeldachreiter auf Konsolen, 1840; mit Ausstattung. nachqualifiziert Baudenkmäler - Stand 07.10.2026 © Bayerisches Landesamt für Denkmalpflege Seite 11/18"
+  },
+  {
+   "id": "D-3-73-147-81",
+   "addr": "Anzahl Baudenkmäler: 82 Zur Schwemm 1",
+   "desc": "Ehem. Pfarrhaus, zweigeschossiger Walmdachbau, um 1730, im 19. Jh. erweitert. nachqualifiziert Baudenkmäler - Stand 07.10.2026 © Bayerisches Landesamt für Denkmalpflege Seite 12/18 Regierungsbezirk Oberpfalz Landkreis Neumarkt i.d.OPf. Große Kreisstadt Neumarkt i.d.OPf. Bodendenkmäler Vorgeschichtliche Siedlung. nachqualifiziert D-3-6634-0007 Mittelalterlicher Burgstall \"Heinzburg\". nachqualifiziert D-3-6634-0040 Bestattungsplatz der Hallstattzeit mit weitgehend verebneten Grabhügeln. nachqualifiziert D-3-6634-0041 Höhensiedlung mit Abschnittsbefestigung vor- und frühgeschichtlicher Zeitstellung. nachqualifiziert D-3-6634-0043 Bestattungsplatz der Bronzezeit, der Urnenfelderzeit, der Hallstattzeit und der Frühlatènezeit mit verebneten Grabhügeln. nachqualifiziert D-3-6634-0044 Siedlungen der Urnenfelderzeit und der Latènezeit. nachqualifiziert D-3-6634-0045 Siedlung der Urnenfelderzeit. nachqualifiziert D-3-6634-0061 Bestattungsplatz der Hallstattzeit, vorgeschichtliche Siedlung. nachqualifiziert D-3-6634-0069 Frühneuzeitlicher Vogelherd. nachqualifiziert D-3-6634-0132 Frühneuzeitliche Wüstung \"Habersmühle\". nachqualifiziert D-3-6634-0135 Mesolithische Freilandstation, vorgeschichtliche Siedlung. nachqualifiziert D-3-6634-0143 Mesolithische Freilandstation. nachqualifiziert D-3-6634-0150 Mittelalterlicher Burgstall. nachqualifiziert D-3-6734-0004 Seite 13/18 Bodendenkmäler - Stand 07.10.2026 © Bayerisches Landesamt für Denkmalpflege Vorgeschichtliche Siedlung. nachqualifiziert D-3-6734-0006 Siedlung der Urnenfelderzeit. nachqualifiziert D-3-6734-0007 Vorgeschichtlicher Bestattungsplatz mit verebneten Grabhügeln sowie Funden der Bronze- und Urnenfelderzeit, mesolithische Freilandstation. nachqualifiziert D-3-6734-0037 Mittelalterlicher Burgstall. nachqualifiziert D-3-6734-0038 Wallanlagen vor- und frühgeschichtlicher Zeitstellung sowie des frühen Mittelalters, Höhensiedlungen der Urnenfelderzeit und der Latènezeit. nachqualifiziert D-3-6734-0039 Siedlungen der Spätbronze- und Urnenfelderzeit sowie der Frühlatènezeit. nachqualifiziert D-3-6734-0053 Archäologische Befunde der mittelalterlichen und frühneuzeitlichen Stadtbefestigung von Neumarkt i.d. OPf. nachqualifiziert D-3-6734-0054 Archäologische Befunde im Bereich der mittelalterlichen Burgruine Wolfstein, vorgeschichtliche Höhensiedlung. nachqualifiziert D-3-6734-0057 Archäologische Befunde im Bereich der Evang.-Luth. Kirche und ehem. Schloss- bzw. Burgkapelle St. Margaretha in Woffenbach, darunter die Spuren von Vorgängerbauten bzw. älteren Bauphasen der Kirche, des abgegangenen frühneuzeitlichen Hofmarkschlosses und einer mittelalterlichen Burganlage. nachqualifiziert D-3-6734-0058 Vorgeschichtliche Siedlung. nachqualifiziert D-3-6734-0061 Siedlungen der Späthallstatt-/Frühlatènezeit und des Frühmittelalters. nachqualifiziert D-3-6734-0062 Vorgeschichtliche Siedlung. nachqualifiziert D-3-6734-0063 Vorgeschichtliche Siedlung. nachqualifiziert D-3-6734-0064 Seite 14/18 Bodendenkmäler - Stand 07.10.2026 © Bayerisches Landesamt für Denkmalpflege Archäologische Befunde des Mittelalters und der frühen Neuzeit im historischen Stadtkern von Neumarkt i.d.OPf. nachqualifiziert D-3-6734-0086 Archäologische Befunde des Mittelalters und der frühen Neuzeit im Bereich des ehem. Schlosses der Pfalzgrafen sowie der Kath. Stadtpfarrkirche zu Unserer Lieben Frau, ehem. Hofkirche Mariä Himmelfahrt in Neumarkt i.d.OPf., darunter die Spuren von Vorgängerbauten bzw. älterer Bauphasen. nachqualifiziert D-3-6734-0087 Archäologische Befunde des Mittelalters und der frühen Neuzeit im Bereich des Münsters St. Johann Baptist in Neumarkt i.d.OPf., darunter die Spuren von Vorgängerbauten bzw. älterer Bauphasen, des aufgelassenen Ortsfriedhofs und der abgegangenen Kapelle St. Georg. nachqualifiziert D-3-6734-0088 Archäologische Befunde des abgegangenen mittelalterlichen und frühneuzeitlichen Hl. Geist-Spitals in Neumarkt i.d.OPf. mit Kirche und Friedhof. nachqualifiziert D-3-6734-0089 Archäologische Befunde des Mittelalters und der frühen Neuzeit im Bereich der Kath. Nebenkirche St. Anna, ehem. Siechenhauskapelle, in Neumarkt i.d.OPf., darunter die Spuren von Vorgängerbauten bzw. älterer Bauphasen. nachqualifiziert D-3-6734-0090 Archäologische Befunde der frühen Neuzeit im Bereich der Kath. Friedhofskirche St. Jobst in Neumarkt i.d.OPf., darunter die Spuren von Vorgängerbauten bzw. älterer Bauphasen. nachqualifiziert D-3-6734-0091 Mittelalterliche und frühneuzeitliche Richtstätte der Stadt Neumarkt i.d.OPf. nachqualifiziert D-3-6734-0092 Archäologische Befunde des Mittelalters und der frühen Neuzeit im Bereich der Kath. Pfarrkirche St. Martin in Pölling, darunter die Spuren von Vorgängerbauten bzw. älterer Bauphasen. nachqualifiziert D-3-6734-0132 Erdbauten des Ludwig-Donau-Main-Kanals (1836-45). nachqualifiziert D-3-6734-0138 Frühneuzeitlicher Bestattungsplatz. nachqualifiziert D-3-6734-0141 Siedlung der Späthallstatt-/Frühlatènezeit. nachqualifiziert D-3-6734-0143 Seite 15/18 Bodendenkmäler - Stand 07.10.2026 © Bayerisches Landesamt für Denkmalpflege Archäologische Befunde der frühen Neuzeit im Bereich der Wallfahrt Maria Hilf in Neumarkt i.d.OPf. nachqualifiziert D-3-6734-0145 Archäologische Befunde der abgegangenen frühneuzeitlichen Spitalkirche St. Maria Magdalena in Neumarkt i.d.OPf. nachqualifiziert D-3-6734-0146 Siedlung der Urnenfelderzeit. nachqualifiziert D-3-6734-0147 Mittelalterliche und frühneuzeitliche Hofwüstung \"Hofbuchberg\". nachqualifiziert D-3-6734-0148 Vorgeschichtlicher Bestattungsplatz mit weitgehend verebneten Grabhügeln. nachqualifiziert D-3-6734-0149 Archäologische Befunde der frühen Neuzeit im Bereich der Evang.-Luth. Christuskirche, ehem. Klosterkirche und des ehem. Kapuzinerklosters in Neumarkt i.d.OPf. nachqualifiziert D-3-6734-0150 Bestattungsplatz der Bronzezeit, der Hallstattzeit und der Frühlatènezeit mit Grabhügeln. nachqualifiziert D-3-6735-0003 Vorgeschichtlicher Bestattungsplatz mit Grabhügeln. nachqualifiziert D-3-6735-0018 Bestattungsplatz der Bronzezeit und der Hallstattzeit mit Grabhügeln. nachqualifiziert D-3-6735-0025 Bestattungsplatz der Bronzezeit mit teils verebneten Grabhügeln. nachqualifiziert D-3-6735-0027 Vorgeschichtlicher Bestattungsplatz mit Grabhügeln. nachqualifiziert D-3-6735-0028 Vorgeschichtlicher Bestattungsplatz mit Grabhügeln. nachqualifiziert D-3-6735-0029 Mesolithische Freilandstation, Siedlungen der Urnenfelderzeit und der Späthallstatt- /Frühlatènezeit. nachqualifiziert D-3-6735-0030 Mittelalterlicher Burgstall. nachqualifiziert D-3-6735-0031 Seite 16/18 Bodendenkmäler - Stand 07.10.2026 © Bayerisches Landesamt für Denkmalpflege Bestattungsplatz der Bronzezeit und der Frühlatènezeit mit Grabhügeln. nachqualifiziert D-3-6735-0037 Vorgeschichtlicher Bestattungsplatz mit Grabhügel. nachqualifiziert D-3-6735-0038 Vorgeschichtlicher Bestattungsplatz mit Grabhügeln. nachqualifiziert D-3-6735-0039 Vorgeschichtlicher Bestattungsplatz mit Grabhügel. nachqualifiziert D-3-6735-0040 Mesolithische Freilandstation. nachqualifiziert D-3-6735-0041 Vorgeschichtlicher Bestattungsplatz mit Grabhügel. nachqualifiziert D-3-6735-0042 Bestattungsplatz der Urnenfelderzeit und der Frühlatènezeit mit verebneten Grabhügeln. nachqualifiziert D-3-6735-0043 Archäologische Befunde des Mittelalters und der frühen Neuzeit im Bereich der Kath. Pfarrkirche St. Ägidius in Pelchenhofen, darunter die Spuren von Vorgängerbauten bzw. älterer Bauphasen. nachqualifiziert D-3-6735-0091 Archäologische Befunde des Mittelalters und der frühen Neuzeit im Bereich der Kath. Filialkirche St. Helena in Helena, darunter die Spuren von Vorgängerbauten bzw. älterer Bauphasen. nachqualifiziert D-3-6735-0162 Vorgeschichtlicher Bestattungsplatz mit Grabhügeln. nachqualifiziert D-3-6735-0164 Vorgeschichtliche Siedlung. nachqualifiziert D-3-6735-0165 Archäologische Befunde des Mittelalters und der frühen Neuzeit im Bereich der Kath. Kirche St. Andreas in Lampertshofen, darunter die Spuren von Vorgängerbauten bzw. älterer Bauphasen. nachqualifiziert D-3-6735-0167 Seite 17/18 Bodendenkmäler - Stand 07.10.2026 © Bayerisches Landesamt für Denkmalpflege Archäologische Befunde der im Bereich der Kapelle St. Michael abgegangenen mittelalterlichen und frühneuzeitlichen Kirche von Lippertshofen mit zugehörigem Friedhof. nachqualifiziert D-3-6735-0170 Siedlungen der Mittelbronzezeit und der Spätlatènezeit. nachqualifiziert D-3-6735-0175 Eisenerzschürfgruben der Mittelalters. nachqualifiziert Anzahl Bodendenkmäler: 66 D-3-6735-0178 Seite 18/18 Bodendenkmäler - Stand 07.10.2026 © Bayerisches Landesamt für Denkmalpflege"
+  }
+ ]
+}

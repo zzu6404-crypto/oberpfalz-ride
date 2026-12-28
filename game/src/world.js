@@ -4,6 +4,9 @@
 // liegen in der Szene (Streaming). Weit entfernte Kacheln fliegen aus der Szene, alte werden entsorgt.
 import * as THREE from 'three';
 import { RAW } from './city-data.js';
+import { RAW_TREES } from './city-trees.js';
+import { RAW_PROPS } from './city-props.js';
+import { RAW_SIGNALS, RAW_PRIORITY } from './city-traffic.js';
 import { mulberry32, LIMIT, segDist, segProject, decodeCity } from './world-util.js';
 import { radialTexture } from './models.js';
 import { sharedMats, hazardTexture, tuftTexture, flowerTexture } from './world-tex.js';
@@ -25,11 +28,32 @@ const NIGHT_MODS = import.meta.glob('./impostors/night-*.webp', { eager: true, q
 const DAY_URLS = Object.keys(DAY_MODS).sort().map((k) => DAY_MODS[k]);
 const NIGHT_URLS = Object.keys(NIGHT_MODS).sort().map((k) => NIGHT_MODS[k]);
 const ATLAS_PX = 2048;
-const NEAR_ON = 96, NEAR_OFF = 126, HI_ON = 54, HI_OFF = 70, MODEL_CACHE_MAX = 260;
+// Haus-LOD: bis NEAR_ON volle 3D-Häuser, erst danach das ferne Foto (Billboard).
+// Vorher lag die Grenze bei 96 m – Häuser am Straßenende waren dadurch große, unscharfe Fotos.
+// Zwischen HI_ON und HI_OFF wechselt die Fassadentextur zwischen 512 (nah) und 256 (fern), damit
+// viele 3D-Häuser gleichzeitig wenig Grafikspeicher brauchen.
+const NEAR_ON = 160, NEAR_OFF = 195, HI_ON = 60, HI_OFF = 80, MODEL_CACHE_MAX = 450;
 
 export { LIMIT };
 export const CITY = decodeCity(RAW);
 export const GEO = { lat0: CITY.lat0, lon0: CITY.lon0, mx: 111320 * Math.cos((CITY.lat0 * Math.PI) / 180), mz: 110540 };
+
+// ── Insel und Meer ──
+// Land = Datenregion (LIMIT + 12 m Uferrand). Rundherum liegt Meer bis zum Horizont.
+// Die unsichtbare Wand (ROAM) steht im Meer: Man kann ein Stück ins Wasser fahren, aber nicht wegschwimmen.
+export const ISLAND = { x0: LIMIT.xMin - 12, x1: LIMIT.xMax + 12, z0: LIMIT.zMin - 12, z1: LIMIT.zMax + 12 };
+export const SEA_Y = -0.14;
+export const ROAM = { xMin: LIMIT.xMin - 70, xMax: LIMIT.xMax + 70, zMin: LIMIT.zMin - 70, zMax: LIMIT.zMax + 70 };
+// Abstand eines Punktes zur Insel (0 = auf dem Land)
+export function islandDist(x, z) {
+  const dx = Math.max(ISLAND.x0 - x, 0, x - ISLAND.x1), dz = Math.max(ISLAND.z0 - z, 0, z - ISLAND.z1);
+  return Math.hypot(dx, dz);
+}
+// Bodenhöhe für das Fahrzeug: 0 auf der Insel, im Meer sinkt es sanft ab (Räder unter Wasser).
+export function seaBedAt(x, z) {
+  const d = islandDist(x, z);
+  return -0.72 * Math.min(1, Math.max(0, (d - 1.0) / 5.0));
+}
 // Echte Koordinaten (Breite, Länge) zu einer Weltposition.
 export function geoAt(x, z) {
   return { lat: GEO.lat0 - z / GEO.mz, lon: GEO.lon0 + x / GEO.mx };
@@ -115,9 +139,55 @@ export function createWorld(scene, phys = null) {
   const plazas = plazaSites(CITY.roads);
   const propAudit = [];
   const buckets = { b: new Map(), r: new Map(), j: new Map(), a: new Map(), l: new Map(), m: new Map() };
-  const propStats = { ampeln: 0, schilder: 0, poller: 0, fahrradstaender: 0, fahrraeder: 0, bushaltestellen: 0, litfasssaeulen: 0, brunnen: 0, pflanzkuebel: 0, briefkaesten: 0, hydranten: 0, hecken: 0, baeume: 0, koniferen: 0, blumenbeete: 0 };
+  const propStats = { ampeln: 0, vorfahrt: 0, schilder: 0, poller: 0, fahrradstaender: 0, fahrraeder: 0, bushaltestellen: 0, litfasssaeulen: 0, brunnen: 0, pflanzkuebel: 0, briefkaesten: 0, hydranten: 0, hecken: 0, baeume: 0, koniferen: 0, blumenbeete: 0, baenke: 0, abfallkoerbe: 0, infotafeln: 0, kunstwerke: 0, denkmaeler: 0, trinkbrunnen: 0 };
   const push = (map, key, val) => { let arr = map.get(key); if (!arr) { arr = []; map.set(key, arr); } arr.push(val); };
   const cellKey = (x, z) => ck(Math.floor(x / CH), Math.floor(z / CH));
+
+  // ── Echte Bäume aus OpenStreetMap (natural=tree), nach Kacheln ──
+  const realTrees = new Map();
+  for (const line of RAW_TREES.split('\n')) {
+    const p = line.split('~');
+    if (p.length < 4) continue;
+    const t = { x: +p[0], z: +p[1], sp: p[2] === 'o' ? 'oak' : p[2] === 'c' ? 'conifer' : 'street', s: +p[3] / 100 };
+    push(realTrees, cellKey(t.x, t.z), t);
+  }
+  function realTreeNear(x, z, margin) {
+    const ci0 = Math.floor(x / CH), cj0 = Math.floor(z / CH);
+    for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) {
+      const arr = realTrees.get(ck(ci0 + di, cj0 + dj)); if (!arr) continue;
+      for (const t of arr) if (Math.hypot(t.x - x, t.z - z) < margin) return true;
+    }
+    return false;
+  }
+
+  // ── Echte Straßenmöbel, Brunnen, Kunst und Denkmäler aus OpenStreetMap (city-props.js), nach Kacheln ──
+  const realProps = new Map();
+  for (const line of RAW_PROPS.split('\n')) {
+    const p = line.split('~');
+    if (p.length < 5) continue;
+    const rp = { x: +p[0], z: +p[1], kind: p[2], yaw: +p[3] || 0, detail: p[4] || '', name: p[5] || '' };
+    if (!Number.isFinite(rp.x) || !Number.isFinite(rp.z)) continue;
+    push(realProps, cellKey(rp.x, rp.z), rp);
+  }
+
+  // ── Echte Ampeln und Vorfahrt-Schilder aus OpenStreetMap (city-traffic.js), nach Kacheln ──
+  const realSignals = new Map(), realPriority = new Map();
+  for (const line of RAW_SIGNALS.split('\n')) {
+    const p = line.split('~'); if (p.length < 3) continue;
+    const s = { x: +p[0], z: +p[1], dir: +p[2] || 0, name: p[3] || '' };
+    if (Number.isFinite(s.x) && Number.isFinite(s.z)) push(realSignals, cellKey(s.x, s.z), s);
+  }
+  for (const line of RAW_PRIORITY.split('\n')) {
+    const p = line.split('~'); if (p.length < 4) continue;
+    const s = { x: +p[0], z: +p[1], kind: p[2], dir: +p[3] || 0 };
+    if (Number.isFinite(s.x) && Number.isFinite(s.z)) push(realPriority, cellKey(s.x, s.z), s);
+  }
+  // Ampeln/Schilder können knapp in der Nachbarkachel stehen (Mast am Fahrbahnrand) → 3×3 Kacheln einsammeln.
+  const gatherCells = (map, ci, cj) => {
+    const out = [];
+    for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) { const a = map.get(ck(ci + di, cj + dj)); if (a) for (const v of a) out.push(v); }
+    return out;
+  };
 
   // ── Gebäude vorbereiten ──
   const blds = CITY.blds.map((b, i) => {
@@ -225,19 +295,22 @@ export function createWorld(scene, phys = null) {
   // Materialkarten (Material-Maker-Prinzip): Asphalt mit Pfützen-Rauheit + Fugen-Bump, Gras, Putz, Ziegel
   const SM = sharedMats();
   // Dächer: Ziegeltextur (Material-Maker-Prinzip) + LoD2-Dachfarbe über Vertex-Farben
-  const roofMat = new THREE.MeshStandardMaterial({ map: SM.roof.map, bumpMap: SM.roof.bumpMap, bumpScale: 0.55, vertexColors: true, roughness: 0.86, metalness: 0.03, envMapIntensity: 0.35 });
-  // Gehweg: Plattenpflaster
-  const sidewalkMat = new THREE.MeshStandardMaterial({ map: SM.paving.map, bumpMap: SM.paving.bumpMap, bumpScale: 0.5, vertexColors: true, roughness: 0.92, metalness: 0.02, envMapIntensity: 0.35 });
-  // Straßen: Asphalt-Karte, Rauheitskarte (Pfützen = Spiegelflächen), Bump (Fugen), AO
+  // Regel „Normal Maps": Flächenstruktur als echte Normal Map (statt nur Bump), dazu Rauheit je Material.
+  const roofMat = new THREE.MeshStandardMaterial({ map: SM.roof.map, normalMap: SM.roof.normalMap, normalScale: new THREE.Vector2(1.0, 1.0), vertexColors: true, roughness: 0.8, metalness: 0.03, envMapIntensity: 0.42 });
+  // Gehweg: Plattenpflaster, Fugen als Normal Map; nasse Platten etwas glatter
+  const sidewalkMat = new THREE.MeshStandardMaterial({ map: SM.paving.map, normalMap: SM.paving.normalMap, normalScale: new THREE.Vector2(1.1, 1.1), vertexColors: true, roughness: 0.8, metalness: 0.02, envMapIntensity: 0.5 });
+  // Straßen: Asphalt + Normal Map (Fugen/Körnung), Rauheitskarte (nasse Stellen = Spiegelflächen), AO.
+  // Die Planar-Reflexion (Himmel, Häuser, Leuchten im nassen Asphalt) hängt main.js per onBeforeCompile an (userData.wet).
   const roadMat = new THREE.MeshStandardMaterial({
-    map: SM.road.map, roughnessMap: SM.road.roughnessMap, bumpMap: SM.road.bumpMap, bumpScale: 0.6, aoMap: SM.road.aoMap, aoMapIntensity: 0.35,
-    vertexColors: true, roughness: 1.0, metalness: 0.03, envMapIntensity: 0.7,
+    map: SM.road.map, roughnessMap: SM.road.roughnessMap, normalMap: SM.road.normalMap, normalScale: new THREE.Vector2(0.8, 0.8), aoMap: SM.road.aoMap, aoMapIntensity: 0.42,
+    vertexColors: true, roughness: 1.0, metalness: 0.06, envMapIntensity: 0.9,
   });
-  // Gehwege + Flächen: Gras-Bodenkarte
-  const groundMat = new THREE.MeshStandardMaterial({ map: SM.grass.map, bumpMap: SM.grass.bumpMap, bumpScale: 0.35, vertexColors: true, roughness: 0.96, metalness: 0, envMapIntensity: 0.25 });
-  const markMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0 });
-  // Laternen + Pfosten: Putz-/Metallkarte mit Bump für Struktur
-  const propMat = new THREE.MeshStandardMaterial({ map: SM.plaster.map, bumpMap: SM.plaster.bumpMap, bumpScale: 0.35, vertexColors: true, roughness: 0.68, metalness: 0.3, envMapIntensity: 0.55 });
+  roadMat.userData.wet = true;
+  // Gehwege + Flächen: Gras-Bodenkarte mit Normal Map
+  const groundMat = new THREE.MeshStandardMaterial({ map: SM.grass.map, normalMap: SM.grass.normalMap, normalScale: new THREE.Vector2(0.8, 0.8), vertexColors: true, roughness: 0.93, metalness: 0, envMapIntensity: 0.3 });
+  const markMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.02, envMapIntensity: 0.7 });
+  // Laternen + Pfosten: Metall/Putz mit Normal Map
+  const propMat = new THREE.MeshStandardMaterial({ map: SM.plaster.map, normalMap: SM.plaster.normalMap, normalScale: new THREE.Vector2(0.7, 0.7), vertexColors: true, roughness: 0.6, metalness: 0.34, envMapIntensity: 0.65 });
   const lampMat = new THREE.MeshStandardMaterial({ color: 0xfff1d6, emissive: 0xffdc9e, emissiveIntensity: 0.2, roughness: 0.4, metalness: 0.1 });
   const signalMat = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
   const treeTrunkMat = new THREE.MeshStandardMaterial({ color: 0x5a4330, roughness: 0.95 });
@@ -251,7 +324,8 @@ export function createWorld(scene, phys = null) {
   const carGeos = makeCarGeos();
   const parkedWheelGeo = new THREE.CylinderGeometry(0.32, 0.32, 0.24, 14); parkedWheelGeo.rotateZ(Math.PI / 2);
   const CAR_WHEELOFF = [[-0.92, 0.32, 1.40], [0.92, 0.32, 1.40], [-0.92, 0.32, -1.40], [0.92, 0.32, -1.40]];
-  const PARKED_COLORS = [0xd94f3d, 0x3d7fd9, 0xf2c14e, 0x4fbf8a, 0xe8e6e0, 0x2e3238, 0xe07a3c, 0x7a5cd6, 0x35b6c9, 0xc4c8cc, 0x8e2222, 0x27406b];
+  // Parkende Autos in echten Straßenfarben (Schwarz, Anthrazit, Silber, Weiß, Dunkelblau, Dunkelrot) – keine Bonbonfarben.
+  const PARKED_COLORS = [0x17191c, 0x24272b, 0x33373c, 0x4a4f55, 0x6e7378, 0x9a9ea1, 0xbfc2c4, 0xdedcd8, 0x1f2d45, 0x5a2024, 0x2b3a33, 0x3c3a36];
   const FLOWER_COLS = [0xff5a5a, 0xffd23e, 0xffffff, 0xff8ad0, 0xff9f3d, 0xb48cff];
   // Foliage-Wind: Blätter wiegen leicht (Vertex-Verschiebung nach Höhe, ohne Extra-Uniformen)
   treeLeafMat.onBeforeCompile = (sh) => {
@@ -262,6 +336,16 @@ export function createWorld(scene, phys = null) {
       float sway = sin(uWind * 1.3 + wp.x * 0.35 + wp.z * 0.27) * 0.09 + sin(uWind * 2.9 + wp.x * 0.9) * 0.03;
       transformed.x += sway * max(0.0, position.y + 0.6);
       transformed.z += sway * 0.6 * max(0.0, position.y + 0.6);`);
+    // Regel „Subsurface Scattering": Blätter lassen Gegenlicht durchscheinen (warmes Aufleuchten, wenn die Sonne dahinter steht)
+    sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `
+      {
+        vec3 sssV = normalize(vViewPosition);
+        vec3 sssL = directionalLights[0].direction;
+        float sssBack = pow(clamp(-dot(sssV, sssL), 0.0, 1.0), 2.0);
+        float sssWrap = clamp(0.5 + 0.5 * dot(normal, sssL), 0.0, 1.0);
+        outgoingLight += diffuseColor.rgb * directionalLights[0].color * (sssBack * 0.9 + sssWrap * 0.10);
+      }
+      #include <opaque_fragment>`);
   };
   treeLeafMat.userData.wind = true;
   tuftMat.onBeforeCompile = (sh) => {
@@ -294,8 +378,9 @@ export function createWorld(scene, phys = null) {
     [-0.45, 3.6, -0.2, 1.15, 1.1, 1.15],
     [0.15, 4.6, 0.75, 1.05, 1.05, 1.05],
   ];
-  const TREE_GREENS = [0x5f8a3f, 0x6f9a48, 0x557d3c, 0x7ca652, 0x4e7a46, 0x86a84f];
-  const TREE_GREENS_S = [0x6f9a48, 0x7ca652, 0x86a84f, 0x8fb35a];
+  // Natürliche Laubgrüntöne (etwas dunkler und grüner als vorher – die alten wirkten im Echt-Licht gelb-grün wie Neon).
+  const TREE_GREENS = [0x4e7a3a, 0x588642, 0x487236, 0x5f8d47, 0x446e3c, 0x67964c];
+  const TREE_GREENS_S = [0x56843f, 0x5f8d46, 0x68984c, 0x6fa153];
   const CONIFER_GREENS = [0x2f5a3a, 0x376844, 0x2a5034, 0x3d7248];
   const coniferGeo = (() => { const g = new THREE.ConeGeometry(1, 1, 8); g.translate(0, 0.5, 0); return g; })();
   // Gekreuzte Flächen für Grasbüschel (Einheitsgröße 1 m, Ursprung unten)
@@ -318,32 +403,52 @@ export function createWorld(scene, phys = null) {
   })();
   const flowerGeo = new THREE.PlaneGeometry(1, 1); flowerGeo.translate(0, 0.5, 0);
 
-  // ── Statischer Untergrund: Außenland, Stadtboden, Hügel, Wasser, Bahn ──
-  const outer = new THREE.Mesh(new THREE.PlaneGeometry(5200, 5200), new THREE.MeshStandardMaterial({ map: SM.grass.map, color: 0x9aa37e, roughness: 1 }));
-  outer.material.map.repeat.set(140, 140);
-  outer.rotation.x = -Math.PI / 2; outer.position.y = -0.09; outer.receiveShadow = true; scene.add(outer);
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400), new THREE.MeshStandardMaterial({ map: SM.road.map, color: 0x8a8883, roughness: 1 }));
-  floor.material.map.repeat.set(120, 120);
-  floor.rotation.x = -Math.PI / 2; floor.position.y = -0.03; floor.receiveShadow = true; scene.add(floor);
+  // ── Statischer Untergrund: Insel (Land) mit Strand, Meer bis zum Horizont, Wasser, Bahn ──
+  // Keine Zufalls-Berge mehr: Rund um die Stadt liegt nur Meer, wie eine Insel.
+  const landW = ISLAND.x1 - ISLAND.x0, landH = ISLAND.z1 - ISLAND.z0;
+  const landCx = (ISLAND.x0 + ISLAND.x1) / 2, landCz = (ISLAND.z0 + ISLAND.z1) / 2;
+  const land = new THREE.Mesh(new THREE.PlaneGeometry(landW, landH), new THREE.MeshStandardMaterial({ map: SM.grass.map, color: 0x9aa37e, roughness: 1 }));
+  land.material.map.repeat.set(landW / 37.14, landH / 37.14);
+  land.rotation.x = -Math.PI / 2; land.position.set(landCx, -0.06, landCz); land.receiveShadow = true; scene.add(land);
   {
-    const hillGeo = new THREE.SphereGeometry(1, 16, 10);
-    const hillMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 });
-    const N = 24;
-    const hills = new THREE.InstancedMesh(hillGeo, hillMat, N);
-    const d = new THREE.Object3D();
-    const cols = [0x4f6a44, 0x5b764c, 0x48603e, 0x647e55];
-    for (let i = 0; i < N; i++) {
-      const a = (i / N) * Math.PI * 2 + rng() * 0.18, r = 880 + rng() * 420;
-      d.position.set(Math.cos(a) * r, -10, Math.sin(a) * r);
-      d.scale.set(220 + rng() * 200, 50 + rng() * 80, 200 + rng() * 180);
-      d.rotation.set(0, rng() * 3, 0); d.updateMatrix();
-      hills.setMatrixAt(i, d.matrix);
-      hills.setColorAt(i, new THREE.Color(cols[i % cols.length]));
+    // Stadtboden (grau) im selben Bereich wie vorher, aber auf die Insel begrenzt
+    const fh = ISLAND.z1 + 700, fcz = (ISLAND.z1 - 700) / 2;
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(landW, fh), new THREE.MeshStandardMaterial({ map: SM.road.map, color: 0x8a8883, roughness: 1 }));
+    floor.material.map.repeat.set(landW / 11.67, fh / 11.67);
+    floor.rotation.x = -Math.PI / 2; floor.position.set(landCx, -0.03, fcz); floor.receiveShadow = true; scene.add(floor);
+  }
+  {
+    // Sandstrand: Ring um die Insel, fällt von der Landkante (y -0.06) ins Wasser ab (y -0.20)
+    const Bs = newBuf(); const sandRgb = hexRgb(0xcbb78f); const uv = [[0, 0], [1, 0], [1, 1], [0, 1]];
+    const SAND = 10, yIn = -0.06, yOut = -0.20;
+    const I = [[ISLAND.x0, ISLAND.z0], [ISLAND.x1, ISLAND.z0], [ISLAND.x1, ISLAND.z1], [ISLAND.x0, ISLAND.z1]];
+    const O = [[ISLAND.x0 - SAND, ISLAND.z0 - SAND], [ISLAND.x1 + SAND, ISLAND.z0 - SAND], [ISLAND.x1 + SAND, ISLAND.z1 + SAND], [ISLAND.x0 - SAND, ISLAND.z1 + SAND]];
+    for (let k = 0; k < 4; k++) {
+      const a = I[k], b = I[(k + 1) % 4], c = O[(k + 1) % 4], d = O[k];
+      addQuad(Bs, [a[0], yIn, a[1]], [b[0], yIn, b[1]], [c[0], yOut, c[1]], [d[0], yOut, d[1]], 0, 1, 0, uv, sandRgb);
     }
-    hills.instanceMatrix.needsUpdate = true;
-    if (hills.instanceColor) hills.instanceColor.needsUpdate = true;
-    hills.frustumCulled = false;
-    scene.add(hills);
+    const sand = new THREE.Mesh(geomFromBuf(Bs), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }));
+    sand.receiveShadow = true; scene.add(sand);
+  }
+  {
+    // Meer: helles Flachwasser (Lagune) vor der Insel, dahinter tiefes Wasser bis zum Horizont.
+    // Beide sind Rechteckringe (in der Mitte offen), damit nichts mit dem Land flackert.
+    const uv = [[0, 0], [1, 0], [1, 1], [0, 1]]; const white = hexRgb(0xffffff);
+    const ring = (B, a, b, y) => { // Ring von innen a bis außen b
+      addQuad(B, [b.x0, y, b.z0], [b.x1, y, b.z0], [b.x1, y, a.z0], [a.x0, y, a.z0], 0, 1, 0, uv, white);
+      addQuad(B, [b.x0, y, b.z1], [b.x1, y, b.z1], [b.x1, y, a.z1], [a.x0, y, a.z1], 0, 1, 0, uv, white);
+      addQuad(B, [b.x0, y, a.z0], [a.x0, y, a.z0], [a.x0, y, a.z1], [b.x0, y, a.z1], 0, 1, 0, uv, white);
+      addQuad(B, [a.x1, y, a.z0], [b.x1, y, a.z0], [b.x1, y, a.z1], [a.x1, y, a.z1], 0, 1, 0, uv, white);
+    };
+    const grow = (r, m) => ({ x0: r.x0 - m, x1: r.x1 + m, z0: r.z0 - m, z1: r.z1 + m });
+    const LAG = 36; // Breite des Flachwasser-Rings in Metern
+    const Bsh = newBuf(); ring(Bsh, ISLAND, grow(ISLAND, LAG), SEA_Y + 0.008);
+    const shallow = new THREE.Mesh(geomFromBuf(Bsh), new THREE.MeshStandardMaterial({ vertexColors: true, color: 0x63b6c8, roughness: 0.14, metalness: 0.0, envMapIntensity: 0.7 }));
+    scene.add(shallow);
+    const FAR = 6000;
+    const Bdp = newBuf(); ring(Bdp, grow(ISLAND, LAG), { x0: -FAR, x1: FAR, z0: -FAR, z1: FAR }, SEA_Y);
+    const deep = new THREE.Mesh(geomFromBuf(Bdp), new THREE.MeshStandardMaterial({ vertexColors: true, color: 0x2f82b4, roughness: 0.12, metalness: 0.0, envMapIntensity: 0.7 }));
+    scene.add(deep);
   }
   // Wasser (Donau-Main-Kanal, Weiher) und Bahnlinien: einmal gebaut, immer sichtbar
   {
@@ -392,6 +497,39 @@ export function createWorld(scene, phys = null) {
     glow.frustumCulled = false;
     scene.add(glow);
   }
+  // Regel „Volumetric Light": sichtbare Lichtkegel unter den Laternen (Abend/Nacht), weiche Kanten, nach unten verwehend
+  const lampConeMat = new THREE.ShaderMaterial({
+    uniforms: { uColor: { value: new THREE.Color(0xffc98a) }, uOpacity: { value: 0 } },
+    vertexShader: `
+      varying vec2 vUv; varying vec3 vN; varying vec3 vV;
+      void main() {
+        vUv = uv;
+        vec4 mv = modelViewMatrix * instanceMatrix * vec4(position, 1.0);
+        vN = normalize(normalMatrix * mat3(instanceMatrix) * normal);
+        vV = normalize(-mv.xyz);
+        gl_Position = projectionMatrix * mv;
+      }`,
+    fragmentShader: `
+      uniform vec3 uColor; uniform float uOpacity; varying vec2 vUv; varying vec3 vN; varying vec3 vV;
+      void main() {
+        float edge = pow(abs(dot(normalize(vN), normalize(vV))), 1.7);
+        float fall = smoothstep(0.02, 0.8, vUv.y) * (0.35 + 0.65 * vUv.y);
+        float haze = 0.85 + 0.15 * sin(vUv.x * 19.0 + vUv.y * 7.0);
+        float a = edge * fall * haze * uOpacity;
+        gl_FragColor = vec4(uColor * a, a);
+      }`,
+    transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+  });
+  {
+    const coneGeo = new THREE.CylinderGeometry(0.24, 3.5, 8.2, 20, 1, true);
+    const cones = new THREE.InstancedMesh(coneGeo, lampConeMat, Math.max(1, lampSpots.length));
+    const d = new THREE.Object3D();
+    lampSpots.forEach((p, i) => { d.position.set(p.x, 4.15, p.z); d.scale.set(1, 1, 1); d.updateMatrix(); cones.setMatrixAt(i, d.matrix); });
+    cones.instanceMatrix.needsUpdate = true;
+    cones.frustumCulled = false;
+    cones.renderOrder = 3;
+    scene.add(cones);
+  }
   const atmo = createAtmosphere(scene, rng);
   // ── Jedes Haus einzeln: eigene Fassade nah, eigenes Foto fern ──
   const wallMatSet = new Set();
@@ -402,7 +540,7 @@ export function createWorld(scene, phys = null) {
   const dayMats = [], nightMats = [], dayState = [], nightState = [];
   const dayPageMeshes = [], nightPageMeshes = [];
   const mats = {
-    lampMat, poolMat, lampGlowMat, wallMats: wallMatSet, photoMats, nightMats: nightMatList, roofMat,
+    lampMat, poolMat, lampGlowMat, lampConeMat, roadMat, wallMats: wallMatSet, photoMats, nightMats: nightMatList, roofMat,
     shopMat: new THREE.MeshStandardMaterial(), signMat: new THREE.MeshBasicMaterial(),
     win: 0.55, photo: 0xffffff, nightGlow: 0,
   };
@@ -497,7 +635,8 @@ export function createWorld(scene, phys = null) {
           addRibbon(Bk, sg.ax + ux * m0 + nx * off * sd, sg.az + uz * m0 + nz * off * sd, sg.ax + ux * m1 + nx * off * sd, sg.az + uz * m1 + nz * off * sd, 0.3, 0.0295, 0xc9c5ba, false, 1);
         }
       }
-      if (sg.c <= 2 && sg.w >= 7 && m1 - m0 > 4) {
+      // Mittellinie nur auf Durchgangsstraßen (Klasse 1: primary/secondary/tertiary). Wohnstraßen wie die Schützenstraße haben keine Markierung.
+      if (sg.c === 1 && sg.w >= 7 && m1 - m0 > 4) {
         // gestrichelte Mittellinie
         for (let t = m0 + 1.2; t + 3.2 < m1 - 0.5; t += 9) {
           const cx = sg.ax + ux * (t + 1.6), cz = sg.az + uz * (t + 1.6);
@@ -528,6 +667,11 @@ export function createWorld(scene, phys = null) {
 
     // ── Grünflächen: Bäume, Büsche, Grasbüschel, Blüten, Bänke ──
     const treeSpots = [], bushSpots = [], hedgeSpots = [], tufts = [], flowers = [], benches = [];
+    // Echte OSM-Bäume dieser Kachel (Straßenbäume, Parkbäume, Vorgärten)
+    for (const t of realTrees.get(key) || []) {
+      if (nearHouse(t.x, t.z, 0.8)) continue;
+      treeSpots.push({ x: t.x, z: t.z, s: t.s, sp: t.sp, real: true });
+    }
     for (const a of buckets.a.get(key) || []) {
       const rgb = hexRgb(AREA_COL[a.k] || 0x486338);
       const contour = a.p.map(([x, z]) => new THREE.Vector2(x, z));
@@ -538,7 +682,7 @@ export function createWorld(scene, phys = null) {
       const count = Math.min(34, Math.max(2, Math.round(a.area / 95)));
       for (let n = 0, tries = 0; n < count && tries < count * 9; tries++) {
         const x = a.minX + trng() * (a.maxX - a.minX), z = a.minZ + trng() * (a.maxZ - a.minZ);
-        if (!pointInPoly(x, z, a.p) || nearHouse(x, z, 1.5)) continue;
+        if (!pointInPoly(x, z, a.p) || nearHouse(x, z, 1.5) || realTreeNear(x, z, 5)) continue;
         const rsp = trng();
         const sp = rsp < 0.58 ? 'oak' : rsp < 0.8 ? 'street' : 'conifer';
         treeSpots.push({ x, z, s: sp === 'oak' ? 0.85 + trng() * 0.5 : sp === 'street' ? 0.8 + trng() * 0.45 : 0.8 + trng() * 0.5, sp });
@@ -626,7 +770,7 @@ export function createWorld(scene, phys = null) {
         const sd = trng() < 0.5 ? 1 : -1;
         const off = sd * (sg.w / 2 + 2.0);
         const x = sg.ax + ux * t + nx * off, z = sg.az + uz * t + nz * off;
-        if (x < LIMIT.xMin + 8 || x > LIMIT.xMax - 8 || z < LIMIT.zMin + 8 || z > LIMIT.zMax - 8 || nearHouse(x, z, 2.0)) continue;
+        if (x < LIMIT.xMin + 8 || x > LIMIT.xMax - 8 || z < LIMIT.zMin + 8 || z > LIMIT.zMax - 8 || nearHouse(x, z, 2.0) || realTreeNear(x, z, 6)) continue;
         if (roadIndex.edge(x, z) < 1.2) continue; // nicht in Kreuzungen oder auf andere Fahrbahnen
         treeSpots.push({ x, z, s: 0.72 + trng() * 0.4, sp: trng() < 0.72 ? 'street' : 'oak' });
         propAudit.push({ k: 'baum', x, z });
@@ -689,7 +833,7 @@ export function createWorld(scene, phys = null) {
     }
 
     // Straßenmöbel (Ampeln, Schilder, Poller, Fahrräder, Buswartehäuschen, Litfaßsäulen, Brunnen, Pflanzkübel)
-    addStreetProps({ ci, cj, Bp, Bt, Bl, roadSegs, nodes: buckets.j.get(key) || [], endSegs, trng, nearHouse, flowers, tufts, stats: propStats, roadIndex, plazaSites: plazas, audit: propAudit });
+    addStreetProps({ ci, cj, Bp, Bt, Bl, roadSegs, nodes: buckets.j.get(key) || [], endSegs, trng, nearHouse, flowers, tufts, stats: propStats, roadIndex, plazaSites: plazas, audit: propAudit, realProps: realProps.get(key) || [], realSignals: gatherCells(realSignals, ci, cj), realPriority: gatherCells(realPriority, ci, cj), cell: { x0: ci * CH, x1: (ci + 1) * CH, z0: cj * CH, z1: (cj + 1) * CH } });
 
     const group = new THREE.Group();
     const addMesh = (B, mat, cast) => {
@@ -774,7 +918,8 @@ export function createWorld(scene, phys = null) {
         const w = 0.8 + t.s * 0.7;
         d.position.set(t.x, 0.02, t.z); d.rotation.set(0, t.rot, 0); d.scale.set(w, t.s * 1.1, w); d.updateMatrix();
         tm.setMatrixAt(i, d.matrix);
-        c.setRGB(t.c * (0.9 + t.w * 0.16), t.c * (1.0 + t.w * 0.05), t.c * 0.84); tm.setColorAt(i, c);
+        // Gras in natürlichem Olivgrün (nicht neongrün)
+        c.setRGB(t.c * (0.58 + t.w * 0.10), t.c * (0.64 + t.w * 0.04), t.c * 0.46); tm.setColorAt(i, c);
       });
       tm.computeBoundingSphere(); tm.castShadow = false; tm.receiveShadow = false;
       if (tm.instanceColor) tm.instanceColor.needsUpdate = true;
@@ -942,6 +1087,8 @@ export function createWorld(scene, phys = null) {
         if (!m || !m.group.parent) { setFar(b); continue; } // Sicherheitsnetz: nie ein Haus ohne Ersatz ausblenden
         m.used = lodFrame;
         if (d2 > NEAR_OFF * NEAR_OFF) setFar(b);
+        else if (d2 < HI_ON * HI_ON) upgradeModel(m, b);
+        else if (d2 > HI_OFF * HI_OFF) downgradeModel(m, b);
       } else if (!b._queued) {
         const e = b._imp;
         const noPhoto = !e || dayState[e[0]] === -1;
@@ -960,7 +1107,7 @@ export function createWorld(scene, phys = null) {
       if (!activeBSet.has(b) || bd > NEAR_OFF * NEAR_OFF) continue;
       let m = models.get(b.id);
       try {
-        if (!m) m = createModel(b, true);
+        if (!m) m = createModel(b, bd < HI_ON * HI_ON);
         m.used = lodFrame; m.group.visible = true;
         if (!b._near) { b._near = true; nearSet.add(b); }
       } catch (err) {
@@ -982,7 +1129,7 @@ export function createWorld(scene, phys = null) {
     };
   }
 
-  const hasContent = (key) => buckets.b.has(key) || buckets.r.has(key) || buckets.j.has(key) || buckets.a.has(key) || buckets.l.has(key);
+  const hasContent = (key) => buckets.b.has(key) || buckets.r.has(key) || buckets.j.has(key) || buckets.a.has(key) || buckets.l.has(key) || realTrees.has(key) || realProps.has(key);
 
   // ── Streaming ──
   const chunks = new Map();
@@ -1269,7 +1416,7 @@ export function createWorld(scene, phys = null) {
 
   function update(dt, time, px = 0, pz = 0, camera = null) {
     stream(px, pz);
-    atmo.update(dt);
+    atmo.update(dt, camera);
     if (treeLeafMat.userData.sh) treeLeafMat.userData.sh.uniforms.uWind.value = time;
     if (tuftMat.userData.sh) tuftMat.userData.sh.uniforms.uWind.value = time;
     for (const p of pickups) {
@@ -1282,12 +1429,12 @@ export function createWorld(scene, phys = null) {
     lodUpdate(cx, cz);
     updateQuads(cx, cz);
   }
-  function setAtmosphere(mode, refs) { atmo.set(mode, refs, mats, api); }
+  function setAtmosphere(mode, refs, look) { atmo.set(mode, refs, mats, api, look); }
 
   const api = {
     getColliders, getBoxColliders, resolveCollision, isOnRoad, nearestRoadPoint, stream, streamStats, lodStats,
     cars, pickups, ramps, missionSpots, deliveryPoints, intersections, landmarks: famous,
-    blds, areas, roads: CITY.roads, pois: CITY.pois, waters: CITY.waters, rails: CITY.rails,
+    blds, areas, roads: CITY.roads, pois: CITY.pois, waters: CITY.waters, rails: CITY.rails, mats,
     update, setAtmosphere, districtOf, geoAt, nav, phys, playgrounds: PG_SITES, playgroundStats: pgStats, corridorStats, propStats,
     roadIndex, plazaSites: plazas,
     // Prüfung: alle gesetzten Möbel und Spielgeräte gegen die Fahrbahnkanten (muss 0 Verstöße liefern)

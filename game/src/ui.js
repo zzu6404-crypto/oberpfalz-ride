@@ -7,7 +7,7 @@ const $ = (id) => document.getElementById(id);
 export function createUI(env) {
   const {
     audio, radio, player, world, keys, controls, camera, renderer, composer, scene, sun, bloom, grade, gtao, gtaoWanted, params, SAVE_KEY, DEFAULT_SAVE,
-    titleEl, hudEl, garageEl, pauseEl, helpEl, equipVehicle, updateStats, toast, persist,
+    titleEl, hudEl, garageEl, pauseEl, helpEl, equipVehicle, updateStats, toast, persist, getLook, setLook,
   } = env;
   let garageFrom = 'title';
   let garageFilter = 'all';
@@ -457,7 +457,7 @@ export function createUI(env) {
     composer.setPixelRatio(pr);
     renderer.setSize(window.innerWidth, window.innerHeight);
     composer.setSize(window.innerWidth, window.innerHeight);
-    const shadows = qualityLevel !== 'low';
+    const shadows = qualityLevel !== 'low' && params.get('shadows') !== '0';
     if (renderer.shadowMap.enabled !== shadows) {
       renderer.shadowMap.enabled = shadows;
       scene.traverse((o) => { if (o.isMesh) { const m = o.material; if (Array.isArray(m)) m.forEach((x) => { x.needsUpdate = true; }); else if (m) m.needsUpdate = true; } });
@@ -468,14 +468,21 @@ export function createUI(env) {
       sun.shadow.mapSize.set(ms, ms);
       if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
     }
-    bloom.enabled = qualityLevel !== 'low';
-    // GTAO (Bodenkontakt-Schatten) nur auf Stufe „hoch“ und nicht bei reduzierten Effekten
-    if (gtao) gtao.enabled = qualityLevel === 'high' && !reduceFx && (gtaoWanted ? gtaoWanted() : true);
+    // Bloom nur im GTA-Stil; im Modus „Echt“ keine Leucht-Säume
+    bloom.enabled = qualityLevel !== 'low' && (getLook ? getLook() !== 'echt' : true);
+    // Ambient Occlusion (GTAO, Regel „Ambient Occlusion“): auf „mittel“ und „hoch“ an, nicht bei reduzierten Effekten
+    if (gtao) gtao.enabled = qualityLevel !== 'low' && !reduceFx && (gtaoWanted ? gtaoWanted() : true);
     if (grade) grade.enabled = qualityLevel !== 'low' && !reduceFx;
     syncSettingsUi();
   }
   function syncSettingsUi() {
     document.querySelectorAll('#segQuality button').forEach((b) => b.classList.toggle('active', b.dataset.q === qualityLevel));
+    const lb = $('btnLook');
+    if (lb) {
+      const echt = getLook ? getLook() === 'echt' : false;
+      lb.setAttribute('aria-pressed', String(echt));
+      lb.textContent = echt ? 'Echt' : 'GTA-Stil';
+    }
     const rb = $('btnReduce'); rb.setAttribute('aria-pressed', String(reduceFx)); rb.textContent = reduceFx ? 'An' : 'Aus';
     const sb = $('btnSound'); sb.setAttribute('aria-pressed', String(!audio.muted)); sb.textContent = audio.muted ? 'Aus' : 'An';
     $('btnHudSound').textContent = audio.muted ? 'AUS' : 'TON';
@@ -524,6 +531,7 @@ export function createUI(env) {
   controls.initWheel($('wheelBody'), $('wheelSpin'));
   document.querySelectorAll('#segQuality button').forEach((b) => b.addEventListener('click', () => { qualityLevel = b.dataset.q; audio.click(); applyQuality(); }));
   $('btnReduce').addEventListener('click', () => { reduceFx = !reduceFx; if (reduceFx) player.trauma = 0; audio.click(); syncSettingsUi(); });
+  $('btnLook')?.addEventListener('click', () => { if (setLook) setLook(getLook && getLook() === 'echt' ? 'gta' : 'echt'); audio.click(); });
   $('btnSound').addEventListener('click', () => setMuted(!audio.muted));
   $('btnMusic').addEventListener('click', () => { toggleRadio(); audio.click(); syncSettingsUi(); });
   let wipeTimer = 0;

@@ -7,6 +7,7 @@ import { mulberry32 } from './world-util.js';
 import { RAW } from './city-data.js';
 import { OSM_DETAILS } from './city-osm.js';
 import { HOUSE_COLORS } from './house-colors.js';
+import { houseLook, applyHouseLook } from './house-looks.js';
 import { buildLayout, hash2, f01, STYLE } from './facade-layout.js';
 
 // Echte Ladennamen aus OpenStreetMap (© OpenStreetMap-Mitwirkende, ODbL) – nur Essen/Läden/Hotels.
@@ -29,8 +30,8 @@ export function cellHash(seed, floor, col, salt) { return f01(seed, floor * 4 + 
 
 const WARM = ['#ffd9a2', '#ffe6bd', '#ffcf8a', '#fff0d0', '#ffd294'];
 const FRAME_COLORS = {
-  h: ['#f3efe6', '#ece5d6', '#ded6c5', '#f8f6f1', '#cdbb9c', '#e8e2d4'],
-  m: ['#3a3f45', '#2a2f34', '#555b62', '#787d84', '#c9cdd2', '#eff1f3'],
+  h: ['#f1eee8', '#e9e4d9', '#dcd6c8', '#f5f3ee', '#cfc8b8', '#e4dfd3'],
+  m: ['#f2f1ee', '#e6e5e1', '#d5d5d2', '#c9c9c6', '#b98d5a', '#8b8f93', '#eceae4'],
   c: ['#282c31', '#3f464e', '#585f66', '#8b9197', '#e8eaec'],
   k: ['#d7cebb', '#c6bba5', '#e1d9c9', '#bdb19a'],
   s: ['#585c60', '#74787b', '#3e4246'],
@@ -41,10 +42,12 @@ const FASCIA = ['#5b2a26', '#2f4636', '#2b3a55', '#6b5132', '#4c3a2d', '#3a3a3c'
 const ROLLER = ['#8b9095', '#6f757b', '#a3a7ab', '#4e5a63', '#7d6f5e'];
 const AWNING_COLS = [0xd94f3d, 0x2f7de0, 0x2f8f6a, 0xe0a23a, 0x8a4fb5, 0xc23b52, 0x2a8f9a];
 
+// Putzfarben nach echten Fotos aus Neumarkt (Schützenstraße/Bahnhofsviertel und Altstadt):
+// gedeckte Töne – Creme, Ocker, Sand, Altrosa, Hellblau-Grau, Taupe, Weiß. Kein Bonbon-Pastell.
 const PAINT = {
-  h: ['#f2c98a', '#f0e0b8', '#e9a37c', '#d98a6c', '#f4d27a', '#c9d8a6', '#a9c9c0', '#9fc0d8', '#e8b4a8', '#d7b98e', '#f5efe0', '#b8c9e0', '#e6c27a', '#cf9b6b'],
-  m: ['#e8dcc8', '#d9c7a8', '#c9b9a0', '#e6d2b0', '#b9c4c9', '#d8b9a0', '#e3c98f', '#c7d2b8', '#efe6d6', '#d4a98a'],
-  c: ['#cfd4d8', '#b8c0c6', '#d8cfc0', '#c2b8a8', '#9fb0bc', '#d6c2a0', '#e0d8c8'],
+  h: ['#efe7d6', '#ecd9b0', '#e8c98c', '#e3bd7e', '#f2ead9', '#e6cfa6', '#d9b98a', '#f0dcc0', '#e8b6a6', '#d8c3a8', '#cfc9b4', '#c9d2cf', '#e3d3b8', '#eadfc8', '#d6b281', '#e0a98c'],
+  m: ['#b9b0ac', '#cfc7c0', '#d9d3c9', '#c7c9cc', '#bfcbd6', '#d9c9c6', '#e3b9bc', '#e9dcc8', '#d8c49c', '#c9b28e', '#d6d2c8', '#e6e2da', '#c2b8ae', '#cdbfa8', '#dcd0c0', '#b7bfc4'],
+  c: ['#d2cfc9', '#c6c9cc', '#c2bbaf', '#d9d5cd', '#b4aea3', '#cdc3b0', '#c4c4c0', '#c9bea8', '#aeb2b4', '#b09a80'],
   k: ['#d8ccb4', '#cfc2a6', '#e0d6c0', '#c9bca2'],
   s: ['#b8b2a6', '#a8a298', '#c4beb0', '#9a948a'],
 };
@@ -122,11 +125,19 @@ export function ensureBuilding(b) {
   b.osm = b.id != null ? getOsmDetail(b.id) : null;
   const pal = PAINT[b.st] || PAINT.h;
   const prnd = mulberry32((b.seed ^ 0x51ed270b) >>> 0);
+  // Fassadenfarbe je Hausart aus der gedeckten Putzpalette (siehe PAINT); echte OSM-Farben und gemeldete Farben unten schlagen durch.
   b.paintCol = parseInt(pal[Math.floor(prnd() * pal.length) % pal.length].slice(1), 16);
   if (b.osm && b.osm.bcol != null) b.paintCol = b.osm.bcol;
   // Vom Bewohner gemeldete echte Hausfarbe (siehe house-colors.js)
   if (HOUSE_COLORS[addr] != null) b.paintCol = HOUSE_COLORS[addr];
-  b.paintRoof = vivid(b.osm && b.osm.rcol != null ? b.osm.rcol : b.rcol, 1.28, 0.04);
+  // Dachfarbe: aus dem Luftbild DOP20 (schon einmal abgestimmt). Nur ganz leicht nachziehen, nicht künstlich aufsättigen.
+  b.paintRoof = vivid(b.osm && b.osm.rcol != null ? b.osm.rcol : b.rcol, 1.05, 0.0);
+  // Echte Schützenstraße (Fotos, siehe house-looks.js): Wand- und Dachfarbe schlagen alles andere.
+  const spec = houseLook(addr);
+  if (spec) {
+    if (spec.wall != null) b.paintCol = spec.wall;
+    if (spec.roof != null) b.paintRoof = spec.roof;
+  }
   // Nächster Laden / Restaurant / Hotel (OSM-POI) am oder im Haus → echtes Namensschild
   b.shopInfo = null;
   if (b.st !== 'k' && b.st !== 's') {
@@ -140,6 +151,7 @@ export function ensureBuilding(b) {
     if (best) b.shopInfo = { n: best.n, k: best.k, x: best.x, z: best.z };
   }
   b._look = makeLook(b, b.seed);
+  if (spec) applyHouseLook(b._look, spec);
   b._layout = buildLayout(b, b._look);
   b._look.storey = b._layout.storey;
   b._look.floors = b._layout.floors;
@@ -188,8 +200,12 @@ function makeLook(b, seed) {
   const look = {
     st, seed, bay, storey,
     frameCol: pick(rng, FRAME_COLORS[st] || FRAME_COLORS.h),
-    shutters: st === 'h' && rng() < 0.46,
+    shutters: st === 'h' && rng() < 0.3,
     shutterCol: pick(rng, SHUTTER),
+    // Rolladen: bei Wohnhäusern (m) Standard, bei Altstadthäusern (h) manchmal – Kasten über dem Fenster, oft halb heruntergelassen
+    rollerWin: st === 'm' ? rng() < 0.8 : st === 'h' ? rng() < 0.3 : false,
+    rollerDrop: 0.25 + rng() * 0.45,
+    rollerTone: pick(rng, ['#e9e8e3', '#dbdad5', '#f1f0ec', '#cfcfca', '#e3e0d8']),
     shop, shopName: shopInfo && shop ? shopInfo.n : null, shopCat: shopInfo && shop ? shopInfo.k : null,
     awning: shop ? (shopInfo ? true : rng() < 0.78) : false,
     awnCol: AWNING_COLS[Math.floor(rng() * AWNING_COLS.length) % AWNING_COLS.length],
@@ -198,9 +214,9 @@ function makeLook(b, seed) {
     doorCol2: pick(rng, DOORS),
     roller: (st === 's' && rng() < 0.7) || (st === 'c' && rng() < (shopInfo ? 0.15 : 0.45)),
     rollerCol: pick(rng, ROLLER),
-    panels: st === 'm' && rng() < 0.5,
-    juliet: st === 'm' && rng() < 0.55,
-    flowers: st === 'h' && rng() < 0.5,
+    panels: st === 'm' && rng() < 0.35,
+    juliet: st === 'm' && rng() < 0.35,
+    flowers: st === 'h' && rng() < 0.35,
     litRate: P.lit,
     photoAz, photoEl,
     balcony: 0, balcFloors: 1,
@@ -213,7 +229,7 @@ function makeLook(b, seed) {
     chimney: false, chimH: 1.5, chimW: 0.55, chimCol: 0x8a4b38, chimCapCol: 0x4a4d52,
   };
   // Balkon: nur bei modernen Häusern und manchen Altstadthäusern (wird im Layout an ein Fenster gesetzt)
-  if ((st === 'm' && b.area > 45 && rng() < 0.72) || (st === 'h' && b.area > 40 && rng() < 0.34)) {
+  if ((st === 'm' && b.area > 45 && rng() < 0.4) || (st === 'h' && b.area > 40 && rng() < 0.28)) {
     look.balcony = 1;
     look.balcFloors = rng() < 0.4 ? 2 : 1;
   }
@@ -279,14 +295,14 @@ function wrect(wg, k, it) {
 }
 function glassFill(g, x, y, w, h, cool) {
   const gr = g.createLinearGradient(x, y, x + w * 0.7, y + h);
-  if (cool) { gr.addColorStop(0, '#4a6280'); gr.addColorStop(0.55, '#2c3e54'); gr.addColorStop(1, '#1a2636'); }
-  else { gr.addColorStop(0, '#47586e'); gr.addColorStop(0.55, '#293748'); gr.addColorStop(1, '#182230'); }
+  if (cool) { gr.addColorStop(0, '#3a5472'); gr.addColorStop(0.55, '#1f3247'); gr.addColorStop(1, '#101c2a'); }
+  else { gr.addColorStop(0, '#3a4a5e'); gr.addColorStop(0.55, '#1e2a38'); gr.addColorStop(1, '#0f1722'); }
   g.fillStyle = gr; g.fillRect(x, y, w, h);
   g.save();
   g.beginPath(); g.rect(x, y, w, h); g.clip();
-  g.fillStyle = 'rgba(204,226,246,0.14)';
+  g.fillStyle = 'rgba(204,226,246,0.20)';
   g.beginPath(); g.moveTo(x + w * 0.02, y + h); g.lineTo(x + w * 0.5, y); g.lineTo(x + w * 0.78, y); g.lineTo(x + w * 0.28, y + h); g.closePath(); g.fill();
-  g.fillStyle = 'rgba(255,255,255,0.06)';
+  g.fillStyle = 'rgba(255,255,255,0.09)';
   g.beginPath(); g.moveTo(x + w * 0.64, y + h); g.lineTo(x + w * 0.96, y); g.lineTo(x + w * 1.08, y); g.lineTo(x + w * 0.78, y + h); g.closePath(); g.fill();
   // Sturzschatten oben
   g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(x, y, w, Math.max(1, h * 0.07));
@@ -329,6 +345,19 @@ function drawWallBase(P, wg) {
     g.beginPath(); g.ellipse(bx, by, bw, bh, 0, 0, 6.283); g.fill();
   }
   const G = wg.grid;
+  const lk = P.lk;
+  // Klinkerfassade über die ganze Wand (z. B. Schützenstraße 19)
+  if (lk && lk.wallKlinker && st !== 'k') {
+    const ch = Math.max(2.2, k * 0.075), cw = Math.max(5, k * 0.235);
+    g.fillStyle = 'rgba(0,0,0,0.20)';
+    for (let yy = y0 + ch; yy < y0 + h - 0.5; yy += ch) g.fillRect(x0, yy, w, Math.max(0.7, k * 0.018));
+    g.fillStyle = 'rgba(0,0,0,0.12)';
+    for (let yy = y0, row = 0; yy < y0 + h - 0.5; yy += ch, row++) {
+      for (let xx = x0 + ((row % 2) ? cw * 0.5 : 0); xx < x0 + w; xx += cw) g.fillRect(xx, yy, Math.max(0.7, k * 0.018), ch);
+    }
+    g.fillStyle = 'rgba(255,255,255,0.05)';
+    for (let yy = y0 + ch; yy < y0 + h - 0.5; yy += ch) g.fillRect(x0, yy + Math.max(0.7, k * 0.018), w, Math.max(0.5, k * 0.01));
+  }
   if (st === 'h') {
     for (let i = 0; i < Math.min(14, Math.max(3, Math.round(w / 22))); i++) {
       g.fillStyle = 'rgba(60,45,30,0.035)';
@@ -361,12 +390,62 @@ function drawWallBase(P, wg) {
       g.fillStyle = 'rgba(255,255,255,0.10)'; g.fillRect(x0, yy + Math.max(0.6, k * 0.025), w, Math.max(0.8, k * 0.02));
     }
   }
+  // Fries-/Stockwerkband (z. B. grau-blaue Bänder bei Schützenstraße 20)
+  if (lk && lk.bandCol != null && G) {
+    const bhh = Math.max(0.18, Math.min(0.32, G.fH * 0.1));
+    for (let f = 1; f < G.nF; f++) {
+      const yy = Y(wg.base + f * G.fH);
+      g.fillStyle = css(hexRgb(lk.bandCol));
+      g.fillRect(x0, yy - bhh * k * 0.5, w, bhh * k);
+      g.fillStyle = 'rgba(0,0,0,0.20)'; g.fillRect(x0, yy + bhh * k * 0.5, w, Math.max(1, k * 0.03));
+      g.fillStyle = 'rgba(255,255,255,0.20)'; g.fillRect(x0, yy - bhh * k * 0.5, w, Math.max(1, k * 0.03));
+    }
+  }
   if (wg.base <= 0.45) {
-    const py = Y(wg.base + 0.42);
-    const gd = g.createLinearGradient(0, py, 0, y0 + h);
-    gd.addColorStop(0, 'rgba(52,46,40,0.42)'); gd.addColorStop(1, 'rgba(34,30,26,0.55)');
-    g.fillStyle = gd; g.fillRect(x0, py, w, y0 + h - py);
-    g.fillStyle = 'rgba(255,255,255,0.16)'; g.fillRect(x0, py, w, Math.max(1, k * 0.04));
+    const bh = lk && lk.baseCol != null ? Math.max(0.25, Math.min(1.4, lk.baseH || 0.42)) : 0.42;
+    const py = Y(wg.base + bh);
+    if (lk && lk.baseCol != null) {
+      const style = lk.baseStyle || 'plaster';
+      g.fillStyle = css(hexRgb(lk.baseCol)); g.fillRect(x0, py, w, y0 + h - py);
+      if (style === 'klinker') {
+        const jh = Math.max(1.9, k * 0.075), jw = Math.max(4.5, k * 0.235);
+        g.fillStyle = 'rgba(255,255,255,0.24)';
+        for (let yy = py + jh; yy < y0 + h - 0.5; yy += jh) g.fillRect(x0, yy, w, Math.max(0.7, k * 0.02));
+        g.fillStyle = 'rgba(255,255,255,0.16)';
+        for (let yy = py, row = 0; yy < y0 + h - 0.5; yy += jh, row++) {
+          for (let xx = x0 + ((row % 2) ? jw * 0.5 : 0); xx < x0 + w; xx += jw) g.fillRect(xx, yy, Math.max(0.7, k * 0.02), jh);
+        }
+        g.fillStyle = 'rgba(0,0,0,0.28)'; g.fillRect(x0, y0 + h - Math.max(1.5, k * 0.05), w, Math.max(1.5, k * 0.05));
+        g.fillStyle = 'rgba(255,255,255,0.25)'; g.fillRect(x0, py, w, Math.max(1, k * 0.035));
+      } else if (style === 'tiles') {
+        // weiß geflieste Sockelzone (z. B. Schützenstraße 9, rund 1,2 m hoch)
+        const jh = Math.max(2.4, k * 0.16), jw = Math.max(2.4, k * 0.16);
+        g.fillStyle = 'rgba(120,116,108,0.32)';
+        for (let yy = py + jh; yy < y0 + h - 0.5; yy += jh) g.fillRect(x0, yy, w, Math.max(0.6, k * 0.02));
+        for (let xx = x0 + jw * 0.5; xx < x0 + w - 0.5; xx += jw) g.fillRect(xx, py, Math.max(0.6, k * 0.02), y0 + h - py);
+        g.fillStyle = 'rgba(255,255,255,0.28)'; g.fillRect(x0, py, w, Math.max(1, k * 0.035));
+        g.fillStyle = 'rgba(0,0,0,0.16)'; g.fillRect(x0, py, w, Math.max(1, k * 0.02));
+      } else if (style === 'stone') {
+        const jh = Math.max(3, k * 0.42), jw = Math.max(6, k * 0.9);
+        g.fillStyle = 'rgba(70,62,52,0.26)';
+        for (let yy = py + jh; yy < y0 + h - 0.5; yy += jh) g.fillRect(x0, yy, w, Math.max(0.8, k * 0.03));
+        for (let yy = py, row = 0; yy < y0 + h - 0.5; yy += jh, row++) {
+          for (let xx = x0 + ((row % 2) ? jw * 0.5 : 0); xx < x0 + w; xx += jw) g.fillRect(xx, yy, Math.max(0.8, k * 0.03), jh);
+        }
+        g.fillStyle = 'rgba(255,255,255,0.14)'; g.fillRect(x0, py, w, Math.max(1, k * 0.04));
+      } else {
+        const gd2 = g.createLinearGradient(0, py, 0, y0 + h);
+        gd2.addColorStop(0, 'rgba(255,255,255,0.10)'); gd2.addColorStop(0.2, 'rgba(255,255,255,0)'); gd2.addColorStop(1, 'rgba(0,0,0,0.22)');
+        g.fillStyle = gd2; g.fillRect(x0, py, w, y0 + h - py);
+        g.fillStyle = 'rgba(0,0,0,0.22)'; g.fillRect(x0, py, w, Math.max(1, k * 0.035));
+        g.fillStyle = 'rgba(255,255,255,0.12)'; g.fillRect(x0, py, w, Math.max(0.8, k * 0.02));
+      }
+    } else {
+      const gd = g.createLinearGradient(0, py, 0, y0 + h);
+      gd.addColorStop(0, 'rgba(52,46,40,0.42)'); gd.addColorStop(1, 'rgba(34,30,26,0.55)');
+      g.fillStyle = gd; g.fillRect(x0, py, w, y0 + h - py);
+      g.fillStyle = 'rgba(255,255,255,0.16)'; g.fillRect(x0, py, w, Math.max(1, k * 0.04));
+    }
   }
   // Traufschatten bei gerader Wand (kein Giebel)
   if (!wg.isGable) {
@@ -382,7 +461,7 @@ function drawRectWin(P, wg, it) {
   const [x, y, w, h] = wrect(wg, k, it);
   if (w < 1.6 || h < 1.6) return;
   const lw = Math.max(0.8, Math.min(1.8, k * 0.04));
-  const fw = Math.max(1.0, Math.min(3.2, k * (st === 'm' ? 0.055 : 0.075)));
+  const fw = Math.max(1.0, Math.min(st === 'm' ? 2.8 : 3.4, k * (st === 'm' ? 0.048 : 0.062)));
   const frame = lk.frameCol;
   // Schattenfuge + Rahmen
   g.fillStyle = 'rgba(0,0,0,0.20)'; g.fillRect(x - fw - lw, y - fw - lw, w + 2 * fw + 2 * lw, h + 2 * fw + 2 * lw);
@@ -404,8 +483,8 @@ function drawRectWin(P, wg, it) {
   };
   const bw = Math.max(1, k * 0.045);
   if (it.balconyDoor) { bar(x + w / 2 - bw / 2, y, bw, h); if (h > 20) bar(x, y + h * 0.30, w, bw); }
-  else if (st === 'h' || st === 's' || it.gable) { bar(x + w / 2 - bw / 2, y, bw, h); if (w > 9) bar(x, y + h * 0.38, w, bw); }
-  else if (st === 'm') { bar(x + w / 3 - bw / 2, y, bw, h); bar(x + w * 2 / 3 - bw / 2, y, bw, h); if (h > 16) bar(x, y + h * 0.34, w, bw); }
+  else if ((st === 'h' && !lk.rollerWin) || it.gable) { bar(x + w / 2 - bw / 2, y, bw, h); if (w > 9) bar(x, y + h * 0.38, w, bw); }
+  else if (st === 'm') { if ((hsh % 3) === 0) bar(x, y + h * 0.26, w, bw); } // meist einteilige Fenster, nur Lüftungsflügel oben
   else if (st === 'c') { bar(x + w * 0.25 - bw / 2, y, bw, h); bar(x + w / 2 - bw / 2, y, bw, h); bar(x + w * 0.75 - bw / 2, y, bw, h); }
   else if (w > 7) bar(x + w / 2 - bw / 2, y, bw, h);
   // Fensterbank
@@ -413,6 +492,32 @@ function drawRectWin(P, wg, it) {
   g.fillStyle = st === 'h' ? '#ddd6c8' : st === 'c' ? '#8f959a' : st === 'k' ? '#cfc6b4' : '#c8cbce';
   g.fillRect(x - fw * 1.7, y + h + fw, w + fw * 3.4, sillH);
   g.fillStyle = 'rgba(0,0,0,0.32)'; g.fillRect(x - fw * 1.7, y + h + fw + sillH, w + fw * 3.4, Math.max(1, lw * 0.8));
+  // Rolladen (in Neumarkter Wohnstraßen üblich): Kasten über dem Fenster, bei manchen Fenstern halb heruntergelassen
+  if (lk.rollerWin) {
+    const boxH = Math.max(1.8, k * 0.17);
+    g.fillStyle = 'rgba(0,0,0,0.22)'; g.fillRect(x - fw - lw, y - fw - boxH - lw, w + 2 * fw + 2 * lw, boxH + lw);
+    g.fillStyle = lk.rollerTone; g.fillRect(x - fw, y - fw - boxH * 0.86, w + 2 * fw, boxH * 0.86);
+    g.fillStyle = 'rgba(0,0,0,0.16)'; g.fillRect(x - fw, y - fw - boxH * 0.14, w + 2 * fw, Math.max(1, boxH * 0.14));
+    const q = (hsh >>> 2) % 5;
+    const drop = (q === 0 ? 0 : q === 1 ? 0.2 : q === 2 ? 0.52 : q === 3 ? 0.36 : 0.86) * (0.55 + lk.rollerDrop * 0.8);
+    if (drop > 0.05) {
+      const dh = Math.min(0.92, drop) * h;
+      if (lk.rollerStripe && lk.rollerStripe.length >= 2) {
+        // gestreifter Rollladen (Schützenstraße 12: grün-weiß)
+        const nS = Math.max(4, Math.round(w / Math.max(2.4, k * 0.13)));
+        for (let q = 0; q < nS; q++) { g.fillStyle = lk.rollerStripe[q % 2]; g.fillRect(x + (w * q) / nS, y, w / nS + 0.6, dh); }
+      } else {
+        g.fillStyle = lk.rollerTone; g.fillRect(x, y, w, dh);
+      }
+      const sl = Math.max(1.4, k * 0.055);
+      for (let yy = y + sl; yy < y + dh; yy += sl) {
+        g.fillStyle = 'rgba(0,0,0,0.20)'; g.fillRect(x, yy, w, Math.max(0.8, sl * 0.3));
+        g.fillStyle = 'rgba(255,255,255,0.20)'; g.fillRect(x, yy - Math.max(0.8, sl * 0.3), w, Math.max(0.6, sl * 0.2));
+      }
+      g.fillStyle = 'rgba(0,0,0,0.34)'; g.fillRect(x, y + dh - Math.max(1.2, sl * 0.5), w, Math.max(1.2, sl * 0.5));
+      if (it.lit) { ge.fillStyle = '#000'; ge.fillRect(x, y, w, dh); }
+    }
+  }
   // Fensterläden
   if (it.shutters) {
     const sw = Math.min(w * 0.42, k * 0.64);
@@ -639,7 +744,9 @@ function drawDoorPx(P, wg, it) {
     if (it.lit) { ge.fillStyle = '#000'; ge.fillRect(x, y + h - kick, w, kick); }
   } else {
     // Holztür
-    const dc = lk.doorCol2 || '#4a3222';
+    // Türfarbe kann ein CSS-String (Zufallspalette) oder eine Hex-Zahl (echte Foto-Häuser) sein.
+    const dcRaw = lk.doorCol2 != null ? lk.doorCol2 : '#4a3222';
+    const dc = typeof dcRaw === 'number' ? '#' + (dcRaw & 0xffffff).toString(16).padStart(6, '0') : dcRaw;
     const gr = g.createLinearGradient(0, y, 0, y + h); gr.addColorStop(0, dc); gr.addColorStop(1, 'rgba(0,0,0,0.45)');
     g.fillStyle = dc; g.fillRect(x, y, w, h);
     g.fillStyle = 'rgba(0,0,0,0.30)'; g.fillRect(x + w * 0.07, y + h * 0.06, w * 0.86, h * 0.40); g.fillStyle = dc; g.fillRect(x + w * 0.12, y + h * 0.1, w * 0.76, h * 0.32);

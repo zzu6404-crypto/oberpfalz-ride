@@ -45,6 +45,36 @@ function canvasOf(n, fill) {
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 const smooth = (a, b, v) => { const t = clamp01((v - a) / (b - a)); return t * t * (3 - 2 * t); };
 
+// Normal Map aus einer Höhenkarte (Sobel-ähnlicher Gradient, kachelbar).
+// Tangentenraum: +X nach rechts, +Y nach oben (Three.js-Konvention), Z zeigt aus der Fläche.
+function normalFromHeight(heightCanvas, strength = 2.0) {
+  const S = heightCanvas.width, H = heightCanvas.height;
+  const src = heightCanvas.getContext('2d').getImageData(0, 0, S, H).data;
+  const out = document.createElement('canvas'); out.width = S; out.height = H;
+  const g = out.getContext('2d');
+  const img = g.createImageData(S, H);
+  const h = (x, y) => src[((((y % H) + H) % H) * S + (((x % S) + S) % S)) * 4] / 255;
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < S; x++) {
+      const dx = (h(x + 1, y) - h(x - 1, y)) * strength;
+      const dy = (h(x, y + 1) - h(x, y - 1)) * strength;
+      let nx = -dx, ny = dy, nz = 1;
+      const l = Math.hypot(nx, ny, nz);
+      nx /= l; ny /= l; nz /= l;
+      const o = (y * S + x) * 4;
+      img.data[o] = (nx * 0.5 + 0.5) * 255;
+      img.data[o + 1] = (ny * 0.5 + 0.5) * 255;
+      img.data[o + 2] = (nz * 0.5 + 0.5) * 255;
+      img.data[o + 3] = 255;
+    }
+  }
+  g.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(out);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.anisotropy = 8;
+  return t;
+}
+
 // Asphalt: Körnung (Farbe), Pfützen-Maske (Rauheit, 0 = Spiegel), Fugen (Bump), Kanal (AO).
 let _asphalt = null;
 export function asphaltMaps() { if (!_asphalt) _asphalt = buildAsphaltMaps(512, 7); return _asphalt; }
@@ -90,7 +120,7 @@ export function buildPavingMaps(size = 256, seed = 13) {
     }
   });
   const mk = (c, srgb) => { const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
-  return { map: mk(colC, true), bumpMap: mk(bumpC, false) };
+  return { map: mk(colC, true), bumpMap: mk(bumpC, false), normalMap: normalFromHeight(bumpC, 2.4) };
 }
 
 // Dachziegel: Reihen mit versetzten Stößen, helle Grundfarbe (wird vom LoD2-Dachfarbwert eingefärbt).
@@ -125,7 +155,7 @@ export function buildRoofMaps(size = 256, seed = 41) {
     }
   });
   const mk = (c, srgb) => { const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
-  return { map: mk(colC, true), bumpMap: mk(bumpC, false) };
+  return { map: mk(colC, true), bumpMap: mk(bumpC, false), normalMap: normalFromHeight(bumpC, 2.2) };
 }
 
 // Grasbüschel (Alpha-Karte für gekreuzte Flächen): mehrere Halme mit Farbverlauf.
@@ -187,17 +217,18 @@ export function buildAsphaltMaps(size = 512, seed = 7) {
       const i = y * S + x, o = i * 4;
       const g = grain[i];
       const speck = g > 0.86 ? (g - 0.86) * 4 : 0;            // helle Steine (dezent)
-      const wet = smooth(0.62, 0.48, puddle[i]);              // Pfütze = etwas dunkler
-      const v = 0.47 + (g - 0.5) * 0.05 + (macro[i] - 0.5) * 0.07 + speck * 0.06 - wet * 0.05;
+      const wet = smooth(0.4, 0.25, puddle[i]);               // Pfütze (tiefe Rauschwerte) = etwas dunkler
+      const v = 0.47 + (g - 0.5) * 0.05 + (macro[i] - 0.5) * 0.07 + speck * 0.06 - wet * 0.12;
       d[o] = clamp01(v) * 255; d[o + 1] = clamp01(v * 0.99) * 255; d[o + 2] = clamp01(v * 0.96) * 255; d[o + 3] = 255;
     }
   });
   const roughC = canvasOf(S, (d) => {
     for (let i = 0; i < S * S; i++) {
       const o = i * 4;
-      // Pfützen: glatter (Spiegel), Asphalt: rau – kein Kachelmuster
-      let r = 0.87 - (grain[i] - 0.5) * 0.16;
-      r = r * (1 - smooth(0.66, 0.5, puddle[i]) * 0.5);
+      // Rauheitskarte: trockener Asphalt rau (0,72–0,9), nasse Stellen fast wie ein Spiegel (0,04–0,12).
+      const wet = smooth(0.4, 0.25, puddle[i]);
+      let r = 0.84 - (grain[i] - 0.5) * 0.2;
+      r = r * (1 - wet) + (0.06 + (grain[i] - 0.5) * 0.05 + wet * 0.07) * wet;
       const v = clamp01(r) * 255;
       d[o] = d[o + 1] = d[o + 2] = v; d[o + 3] = 255;
     }
@@ -206,7 +237,7 @@ export function buildAsphaltMaps(size = 512, seed = 7) {
     for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
       const i = y * S + x, o = i * 4;
       // nur Körnung + weiche Flecken, keine Fugenlinien (die erzeugten das Kachelraster)
-      const wet = smooth(0.64, 0.5, puddle[i]);
+      const wet = smooth(0.4, 0.27, puddle[i]);
       const h = clamp01(0.5 + (grain[i] - 0.5) * 0.5 + (crack[i] - 0.5) * 0.35 + (macro[i] - 0.5) * 0.2);
       const v = clamp01(h * (1 - wet * 0.35)) * 255;
       d[o] = d[o + 1] = d[o + 2] = v; d[o + 3] = 255;
@@ -215,7 +246,7 @@ export function buildAsphaltMaps(size = 512, seed = 7) {
   const aoC = canvasOf(S, (d) => {
     for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
       const i = y * S + x, o = i * 4;
-      const v = clamp01(0.86 + (crack[i] - 0.5) * 0.2 - smooth(0.6, 0.45, puddle[i]) * 0.06) * 255;
+      const v = clamp01(0.86 + (crack[i] - 0.5) * 0.2 - smooth(0.42, 0.27, puddle[i]) * 0.06) * 255;
       d[o] = d[o + 1] = d[o + 2] = v; d[o + 3] = 255;
     }
   });
@@ -226,7 +257,7 @@ export function buildAsphaltMaps(size = 512, seed = 7) {
     t.anisotropy = 8;
     return t;
   };
-  return { map: mk(colC, true), roughnessMap: mk(roughC, false), bumpMap: mk(bumpC, false), aoMap: mk(aoC, false) };
+  return { map: mk(colC, true), roughnessMap: mk(roughC, false), bumpMap: mk(bumpC, false), aoMap: mk(aoC, false), normalMap: normalFromHeight(bumpC, 2.0) };
 }
 
 // Putz / Wand: Flecken, Tropfspuren (Weathering), feine Körnung. Farbe bleibt weiß → Fassadenfarbe kommt aus dem Vertex-Material.
@@ -256,7 +287,7 @@ export function buildPlasterMaps(size = 256, seed = 31) {
     for (let i = 0; i < S * S; i++) { const o = i * 4; const v = clamp01(0.5 + (grain[i] - 0.5) * 0.8 + (blot[i] - 0.5) * 0.4) * 255; d[o] = d[o + 1] = d[o + 2] = v; d[o + 3] = 255; }
   });
   const mk = (c, srgb) => { const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
-  return { map: mk(colC, true), bumpMap: mk(bumpC, false) };
+  return { map: mk(colC, true), bumpMap: mk(bumpC, false), normalMap: normalFromHeight(bumpC, 1.3) };
 }
 
 // Ziegel: Läuferverband-Maske für Bump und minimale Farbabweichung je Stein.
@@ -285,7 +316,7 @@ export function buildBrickMaps(size = 256, seed = 57) {
     }
   });
   const mk = (c, srgb) => { const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
-  return { map: mk(colC, true), bumpMap: mk(bumpC, false) };
+  return { map: mk(colC, true), bumpMap: mk(bumpC, false), normalMap: normalFromHeight(bumpC, 2.6) };
 }
 
 // Gras / Boden: Farbflecken + Körnung.
@@ -303,7 +334,7 @@ export function buildGrassMaps(size = 256, seed = 77) {
     for (let i = 0; i < S * S; i++) { const o = i * 4; const v = clamp01(0.5 + (b[i] - 0.5) * 1.1 + (a[i] - 0.5) * 0.4) * 255; d[o] = d[o + 1] = d[o + 2] = v; d[o + 3] = 255; }
   });
   const mk = (c, srgb) => { const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
-  return { map: mk(colC, true), bumpMap: mk(bumpC, false) };
+  return { map: mk(colC, true), bumpMap: mk(bumpC, false), normalMap: normalFromHeight(bumpC, 1.6) };
 }
 
 // Alter Helfer bleibt erhalten (Rampen-Warnstreifen).

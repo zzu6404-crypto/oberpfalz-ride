@@ -355,12 +355,114 @@ function balconyDetails(D, wg, look) {
   }
 }
 
+// ── Echte Dach-Extras der Schützenstraße (Gauben, Solar, Sat-Schüssel) ──
+// Liegen im Detail-Puffer (Vertex-Farben, ohne Dachtextur), damit Blau/Grau sauber bleibt.
+function addRoofExtras(D, b, look) {
+  if (!look || (!look.solar && !look.dish && !look.dormers)) return;
+  const faces = [];
+  for (const r of b.roofs) {
+    if (!r || r.length < 3) continue;
+    const [x0, y0, z0] = r[0];
+    let nx = 0, ny = 0, nz = 0;
+    for (let i = 1; i + 1 < r.length; i++) {
+      const ux = r[i][0] - x0, uy = r[i][1] - y0, uz = r[i][2] - z0;
+      const vx = r[i + 1][0] - x0, vy = r[i + 1][1] - y0, vz = r[i + 1][2] - z0;
+      nx += uy * vz - uz * vy; ny += uz * vx - ux * vz; nz += ux * vy - uy * vx;
+    }
+    const nl = Math.hypot(nx, ny, nz) || 1; nx /= nl; ny /= nl; nz /= nl;
+    if (ny < 0) { nx = -nx; ny = -ny; nz = -nz; }
+    if (ny < 0.16 || ny > 0.92) continue;
+    let area = 0, cx = 0, cy = 0, cz = 0;
+    for (let i = 1; i + 1 < r.length; i++) {
+      const ux = r[i][0] - x0, uy = r[i][1] - y0, uz = r[i][2] - z0;
+      const vx = r[i + 1][0] - x0, vy = r[i + 1][1] - y0, vz = r[i + 1][2] - z0;
+      area += 0.5 * Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx);
+    }
+    if (area < 6) continue;
+    for (const p of r) { cx += p[0]; cy += p[1]; cz += p[2]; }
+    cx /= r.length; cy /= r.length; cz /= r.length;
+    let dx = nx * ny, dy = -(1 - ny * ny), dz = nz * ny;
+    const dl = Math.hypot(dx, dy, dz) || 1; dx /= dl; dy /= dl; dz /= dl;
+    let ux = ny * dz - nz * dy, uy = nz * dx - nx * dz, uz = nx * dy - ny * dx;
+    const ul = Math.hypot(ux, uy, uz) || 1; ux /= ul; uy /= ul; uz /= ul;
+    let minU = 1e9, maxU = -1e9, minD = 1e9, maxD = -1e9;
+    for (const p of r) {
+      const rx = p[0] - cx, ry = p[1] - cy, rz = p[2] - cz;
+      const a = rx * ux + ry * uy + rz * uz, bb = rx * dx + ry * dy + rz * dz;
+      if (a < minU) minU = a; if (a > maxU) maxU = a; if (bb < minD) minD = bb; if (bb > maxD) maxD = bb;
+    }
+    faces.push({ nx, ny, nz, dx, dy, dz, ux, uy, uz, cx, cy, cz, area, minU, maxU, minD, maxD });
+  }
+  if (!faces.length) return;
+  faces.sort((a, c) => c.area - a.area);
+  const main = faces[0];
+  const put = (f, a, bb, lift) => [f.cx + f.ux * a + f.dx * bb + f.nx * lift, f.cy + f.uy * a + f.dy * bb + f.ny * lift, f.cz + f.uz * a + f.dz * bb + f.nz * lift];
+  const wallRgb = rgbOf(look.dormerWall != null ? look.dormerWall : (b.paintCol != null ? b.paintCol : 0xd8d2c6));
+  const roofRgb = rgbOf(look.dormerRoof != null ? look.dormerRoof : (b.paintRoof != null ? b.paintRoof : b.rcol));
+  // Gauben
+  if (look.dormers > 0) {
+    const n = Math.max(1, Math.min(4, look.dormers | 0));
+    const step = 2.35;
+    const midB = Math.max(main.minD + 0.55, Math.min(main.maxD - 0.55, main.minD + (main.maxD - main.minD) * 0.38));
+    for (let i = 0; i < n; i++) {
+      const a = (i - (n - 1) / 2) * step;
+      if (a < main.minU + 0.72 || a > main.maxU - 0.72) continue;
+      if (main.maxU - main.minU < 3.4) continue;
+      const p = put(main, a, midB, 0);
+      const w = 1.15, d = 0.9;
+      const yb = p[1] - 0.22, yt = p[1] + 1.0;
+      const gx = p[0] + main.dx * 0.12, gz = p[2] + main.dz * 0.12;
+      addBlock(D, gx, gz, main.ux, main.uz, main.dx, main.dz, w, d, yb, yt, cssHex(wallRgb), cssHex(roofRgb));
+      // dunkle Fensterfront vorn (hangabwärts)
+      const fx = gx + main.dx * (d / 2 + 0.012), fz = gz + main.dz * (d / 2 + 0.012);
+      const ax = main.ux * (w * 0.33), az = main.uz * (w * 0.33);
+      pushQuad(D, [fx - ax, yb + 0.22, fz - az], [fx + ax, yb + 0.22, fz + az], [fx + ax, yt - 0.14, fz + az], [fx - ax, yt - 0.14, fz - az], main.dx, 0.12, main.dz, null, null, null, null, rgbOf(0x1c2a38));
+    }
+  }
+  // Solaranlage: 2 Reihen × 3 Module, dunkelblau mit hellem Rahmen
+  if (look.solar) {
+    const rows = 2, cols = 3, pw = 0.98, pl = 1.62, gap = 0.06;
+    const totalU = cols * pw + (cols - 1) * gap, totalD = rows * pl + (rows - 1) * gap;
+    const availU = main.maxU - main.minU, availD = main.maxD - main.minD;
+    const sc = Math.min(1, (availU * 0.58) / totalU, (availD * 0.6) / totalD);
+    if (sc > 0.35) {
+      const wP = pw * sc, lP = pl * sc, g = gap * sc;
+      const blockU = cols * wP + (cols - 1) * g, blockD = rows * lP + (rows - 1) * g;
+      const u0 = -blockU / 2;
+      const centre = (main.minD + main.maxD) / 2 + (look.dormers ? blockD * 0.42 : 0);
+      const d0 = Math.max(main.minD + 0.3, Math.min(main.maxD - 0.3 - blockD, centre - blockD / 2));
+      const edge = rgbOf(0x9aa0a6), panel = rgbOf(0x18273f);
+      for (let r = 0; r < rows; r++) for (let c2 = 0; c2 < cols; c2++) {
+        const a0 = u0 + c2 * (wP + g), a1 = a0 + wP, b0 = d0 + r * (lP + g), b1 = b0 + lP;
+        pushQuad(D, put(main, a0, b0, 0.07), put(main, a1, b0, 0.07), put(main, a1, b1, 0.07), put(main, a0, b1, 0.07), main.nx, main.ny, main.nz, null, null, null, null, edge);
+        const e = 0.035 * sc;
+        pushQuad(D, put(main, a0 + e, b0 + e, 0.09), put(main, a1 - e, b0 + e, 0.09), put(main, a1 - e, b1 - e, 0.09), put(main, a0 + e, b1 - e, 0.09), main.nx, main.ny, main.nz, null, null, null, null, panel);
+      }
+    }
+  }
+  // Sat-Schüssel: Mast + hellgraue Schüssel auf dem Dach
+  if (look.dish) {
+    const a = Math.max(main.minU + 0.45, main.maxU - 1.1), bb = Math.max(main.minD + 0.25, main.maxD - 0.35);
+    const p = put(main, a, bb, 0.02);
+    addBlock(D, p[0], p[2], 1, 0, 0, 1, 0.07, 0.07, p[1] - 0.1, p[1] + 0.8, 0x6d7175, 0x6d7175);
+    const cx = p[0], cy = p[1] + 0.92, cz = p[2];
+    const nl = Math.hypot(0.72, 0.2, 0.66);
+    const nx = -0.72 / nl, ny = 0.2 / nl, nz = -0.66 / nl;
+    let rx = 0.66, rz = -0.72; const rl = Math.hypot(rx, rz); rx /= rl; rz /= rl;
+    const uy = 1, ux = -0.1, uz = 0.09; // leicht geneigte Schüssel
+    const q = (sx, sy) => [cx + rx * 0.34 * sx + ux * 0.34 * sy, cy + uy * 0.34 * sy, cz + rz * 0.34 * sx + uz * 0.34 * sy];
+    const dish = rgbOf(0xd2d6da), back = rgbOf(0x9da2a8);
+    pushQuad(D, q(-1, -1), q(1, -1), q(1, 1), q(-1, 1), nx, ny, nz, null, null, null, null, dish);
+    pushQuad(D, q(-1, -1), q(1, -1), q(1, 1), q(-1, 1), -nx, -ny, -nz, null, null, null, null, back);
+  }
+}
+
 // Baut alle 3D-Fassadendetails eines Hauses als EIN Geometrie-Puffer (Vertex-Farben).
 export function makeFacadeDetails(b) {
   ensureBuilding(b);
   const look = b._look, L = b._layout;
   const D = newBuf(false, true);
-  if (!L || !L.detail.length) return geomTrim(D);
+  if (!L || !L.detail.length) { addRoofExtras(D, b, look); return geomTrim(D); }
   const st = look.st;
   for (const wg of L.detail) {
     if (wg.wins.length > 700) wg.wins.length = 700;
@@ -382,6 +484,7 @@ export function makeFacadeDetails(b) {
     for (const door of wg.doors) doorDetails(D, wg, door, look, st);
     if (wg.balcony) balconyDetails(D, wg, look);
   }
+  addRoofExtras(D, b, look);
   return geomTrim(D);
 }
 

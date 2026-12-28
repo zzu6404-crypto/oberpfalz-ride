@@ -17,7 +17,7 @@ export const f01 = (seed, a, b) => hash2(seed, a, b) / 4294967296;
 // head = Abstand Fensteroberkante zur Decke, guess = Geschosshöhe für die Schätzung.
 export const STYLE = {
   h: { bayT: 2.45, wFac: 0.46, wMax: 1.28, hFac: 0.54, hMax: 1.55, head: 0.20, guess: 2.95, lit: 0.34 },
-  m: { bayT: 3.05, wFac: 0.60, wMax: 2.30, hFac: 0.62, hMax: 2.00, head: 0.16, guess: 3.15, lit: 0.28 },
+  m: { bayT: 2.85, wFac: 0.50, wMax: 1.50, hFac: 0.50, hMax: 1.50, head: 0.22, guess: 2.9, lit: 0.28 }, // Wohnhäuser (Reihen-/Doppelhaus, 1950er–70er): normale Zimmerfenster, keine Riesenscheiben
   c: { bayT: 3.60, wFac: 0.70, wMax: 2.90, hFac: 0.34, hMax: 1.40, head: 0.28, guess: 3.25, lit: 0.22 },
   k: { bayT: 3.10, wFac: 0.30, wMax: 1.10, hFac: 0.72, hMax: 3.40, head: 0.14, guess: 4.40, lit: 0.50 },
   s: { bayT: 3.20, wFac: 0.38, wMax: 1.10, hFac: 0.42, hMax: 1.10, head: 0.26, guess: 2.70, lit: 0.06 },
@@ -236,7 +236,7 @@ export function buildLayout(b, look) {
     doorCols.set(w, m);
     return true;
   };
-  const doorKind = st === 'k' ? 'archdoor' : st === 'm' ? 'glassdoor' : st === 's' ? 'wooddoor' : 'wooddoor';
+  const doorKind = look.doorKind || (st === 'k' ? 'archdoor' : st === 'm' ? 'glassdoor' : st === 's' ? 'wooddoor' : 'wooddoor');
   const grounds = walls.filter((w) => w.grid && w.grid.ground);
   const mainWg = shopWg || grounds.slice().sort((a, c) => (c.W - a.W) || (a.idx - c.idx))[0] || null;
 
@@ -268,6 +268,25 @@ export function buildLayout(b, look) {
       else if (G.nB === 2) col = hash2(seed, mainWg.idx + 1, 777) % 2;
       else col = 1 + (hash2(seed, mainWg.idx + 1, 777) % (G.nB - 2));
       addDoorCol(mainWg, col, mainWg === shopWg ? 'shopdoor' : doorKind);
+    }
+  }
+  // Jede Erdgeschosswand bekommt eine Haustür (nicht nur die größte Wand). Sonst stehen viele Häuser
+  // mit der Tür zur Hofseite da und die Straßenseite hat nur Fenster. Breite Wohnblöcke (m) bekommen 2 Eingänge.
+  if (st !== 's') {
+    for (const w of grounds) {
+      if (w === shopWg) continue;
+      const G = w.grid;
+      if (G.nB < 2 || w.W < 4.2) continue;
+      const m = doorCols.get(w);
+      if (m && m.size > 0) continue;
+      const c1 = hash2(seed, w.idx * 7 + 3, 913) % G.nB;
+      addDoorCol(w, c1, doorKind);
+      if (st === 'm' && w.W >= 11 && G.nB >= 4) {
+        // zweiter Eingang: Spalte mit größtem Abstand zur ersten
+        let c2 = 0, bd = -1;
+        for (let k = 0; k < G.nB; k++) { const d = Math.abs(k - c1); if (d > bd) { bd = d; c2 = k; } }
+        if (c2 !== c1) addDoorCol(w, c2, doorKind);
+      }
     }
   }
 
